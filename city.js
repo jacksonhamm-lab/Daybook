@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p39d';
+export const BUILD = 'p39e';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -3154,9 +3154,13 @@ function smallBoat(M, L0, c, lc) {
 }
 function harbour(M, R) {
   const boat = (x, z, ry, L0, c) => { M.at(x, -.7, z, ry, () => smallBoat(M, L0, c, 0xffd08a)); glow(x, 1, z, R.pick([0xffd08a, PAL.cyan, PAL.magenta]), 12); };
-  for (let i = 0; i < 16; i++) { const bx = R.range(-120, 380), bz = R.range(325, 440), by = R.range(-1, 1) + (i % 2 ? Math.PI : 0), bl = R.range(12, 26), bc = R.pick([0x7a2a3a, 0x24384a, 0xb09a78, 0x2a4a44, 0x3a2a4a]); if (Math.abs(bx - 30) > 130) boat(bx, bz, by, bl, bc); }
+  /* p39e: moored along the west pier (bows out to sea) or riding at anchor off it, every bow into the same wind. The draws
+     are the old ones, kept so the shared random sequence after this is unchanged; only where the boats go is new */
+  const SLOT = [[-49, 342, 0, 15], [-27, 342, 0, 15], [-49, 360, 0, 14], [-27, 358, 0, 13], [-80, 392, 2.6, 26], [-115, 372, 2.6, 26], [-60, 418, 2.6, 26], [30, 424, 2.6, 26], [-140, 400, 2.6, 26], [-95, 430, 2.6, 26], [60, 450, 2.6, 26]]; let slot = 0;
+  for (let i = 0; i < 16; i++) { const bx = R.range(-120, 380), bz = R.range(325, 440), by = R.range(-1, 1) + (i % 2 ? Math.PI : 0), bl = R.range(12, 26), bc = R.pick([0x7a2a3a, 0x24384a, 0xb09a78, 0x2a4a44, 0x3a2a4a]); void bz;
+    if (Math.abs(bx - 30) > 130) { const q = SLOT[slot++]; if (q) boat(q[0], q[1], q[2] + (i % 2 ? by - Math.PI : by) * .04, Math.min(bl, q[3]), bc); else R.pick([0]); } }
   /* container barge */
-  { const x = 170, z = 470; M.at(x, -2, z, .25, () => { setPlain(M, 0x2a2838); M.box(0, 0, 0, 130, 5, 26, { c: 0x2a2838 }); for (let i = 0; i < 11; i++) for (let j = 0; j < 3; j++) { let y = 5; const n = R.int(1, 3); for (let k = 0; k < n; k++) { M.box(-52 + i * 10.4, y, -8 + j * 8, 9.8, 3, 7, { c: R.pick([0xb03a3a, 0x2a6a7a, 0xc99a3a, 0x7a7684, 0x3a5a3a, 0xa04a8a]) }); y += 3; } } M.box(58, 5, 0, 12, 12, 20, { c: 0xd8cfc0 }); M.set({ kind: K.PLAIN, em: 230, c: hex(0xffe0a0) }); M.box(52, 14, 0, .3, 2, 16, {}); M.set({ em: 0 }); }); glow(x + 62, 22, z - 12, PAL.red, 14, 1); glow(x - 60, 10, z + 14, 0xffd08a, 18); }
+  { const x = 150, z = 472; M.at(x, -2, z, 0, () => { setPlain(M, 0x2a2838); M.box(0, 0, 0, 130, 5, 26, { c: 0x2a2838 }); for (let i = 0; i < 11; i++) for (let j = 0; j < 3; j++) { let y = 5; const n = R.int(1, 3); for (let k = 0; k < n; k++) { M.box(-52 + i * 10.4, y, -8 + j * 8, 9.8, 3, 7, { c: R.pick([0xb03a3a, 0x2a6a7a, 0xc99a3a, 0x7a7684, 0x3a5a3a, 0xa04a8a]) }); y += 3; } } M.box(58, 5, 0, 12, 12, 20, { c: 0xd8cfc0 }); M.set({ kind: K.PLAIN, em: 230, c: hex(0xffe0a0) }); M.box(52, 14, 0, .3, 2, 16, {}); M.set({ em: 0 }); }); glow(x + 62, 22, z - 12, PAL.red, 14, 1); glow(x - 60, 10, z + 14, 0xffd08a, 18); }
   /* pier with lamps */
   setPlain(M, 0x3a3548); M.box(-38, -2, 335, 11, 3.4, 110, { c: 0x4a4656 }); for (let z = 290; z < 392; z += 12) { M.cyl(-43, 0, z, .2, .16, 8, 4, { c: 0x201e2a, top: false }); M.cyl(-33, 0, z, .2, .16, 8, 4, { c: 0x201e2a, top: false }); glow(-43, 8, z, 0xffc47a, 7); glow(-33, 8, z, 0xffc47a, 7); }
   /* waterfront neon on the quay */
@@ -3342,7 +3346,7 @@ function chalet(M) {
 function mountain(M) {
   const R = rng(99); const { cx, W } = MTN; const NX = 122, NZ = 64, Z0 = -1510, Z1 = -620;
   const ht = mtnH, gy = (x, z) => ht(x, z) - 2;
-  const P = (i, j) => { const x = cx - W / 2 + W * i / NX + ((j % 2) ? W / NX / 2 : 0), z = Z0 + (Z1 - Z0) * j / NZ; return [x, ht(x, z) - 2, z]; };
+  const P = (i, j) => { const x = cx - W / 2 + W * i / NX + ((j % 2) ? W / NX / 2 : 0), z = Z0 + (Z1 - Z0) * j / NZ; const h = ht(x, z); return [x, h - 2 - 2.5 * Math.max(0, 1 - h / 2), z]; };   /* p39e: the flat shore dips under the sea, else it sat exactly on the water and flickered red against it */
   M.set({ kind: K.SNOW, layer: 0, em: 0, id: 7 });
   /* smooth normals, from the height around each corner, so the snow, the rock and the light follow the ground, not the triangles */
   const nrm = p => { const e = 9, dx = (ht(p[0] + e, p[2]) - ht(p[0] - e, p[2])) / (2 * e), dz = (ht(p[0], p[2] + e) - ht(p[0], p[2] - e)) / (2 * e), l = Math.hypot(dx, 1, dz); return [-dx / l, 1 / l, -dz / l]; };
@@ -3355,7 +3359,9 @@ function mountain(M) {
   /* the chalet's front yard, east of its glass, kept clear of trees and houses so the view opens onto the far slope and its forest */
   const inView = (x, z) => x > CH.x && x < CH.x + 55 && Math.abs(z - CH.z) < 20 + (x - CH.x) * .35;
   const onLift = (x, z, r) => Math.hypot(x - gbx, z - gbz) < 22 + r || Math.hypot(x - c0[0], z - c0[1]) < 10 + r;
+  VIL.length = 0;
   for (let i = 0; i < 26; i++) { const x = vx + R.range(-40, 40), z = vz + R.range(-52, 56); const y = gy(x, z), w = R.range(9, 17), d = R.range(8, 13), h = R.range(5, 10), B = inCH(x, z, w / 2 + .8, d / 2 + .8) || onLift(x, z, w / 2) || inView(x, z) ? TRASH : M;
+    if (B === M) VIL.push({ x, z, w, d, h, y });
     via(B, () => { B.set({ kind: K.FACADE, em: 130, seed: R() * 255, a: 3 }); B.extrude(rectPoly(x, z, w, d), y - 1.5, y + h, { c: R.pick([0xc0568a, 0xc9a23a, 0x8a5a3a, 0x7a4a34, 0x4f9f92]), top: false });
     setPlain(B, 0xcdd6ea); B.loft([rectPoly(x, z, w + 1.6, d + 1.6).map(p => [p[0], y + h, p[1]]), rectPoly(x, z, w + 1, .6).map(p => [p[0], y + h + d * .5, p[1]])], { c: 0xcdd6ea, grad: .7 }); });
     if (R.chance(.5)) { const c = R.pick([0xff6fae, 0xf7e84a, 0xff9a3c]); if (B === M) glow(x, y + h * .5, z + d / 2 + 1, c, 12); }
@@ -3569,7 +3575,7 @@ function buildCityWorld() {
   deck(M, RAIL_CLOSED.concat([RAIL_CLOSED[0]]), 6.5, { c: 0x4a4656, every: 7, neon: PAL.cyan });
   bridge(M, R); harbour(M, R);
   shopFront(M, R);
-  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M);
+  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M);
   /* downtown lots */
   const lots = (x0, x1, z0, z1, gen) => { let x = x0; while (x < x1 - 10) { const w = Math.min(x1 - x, R.range(26, 46)); let z = z0; const ww = (x1 - x - w < 16) ? x1 - x : w; while (z < z1 - 10) { const d0 = R.range(26, 48); const d = (z1 - z - d0 < 16) ? z1 - z : d0; gen(x + ww / 2, z + d / 2, ww - R.range(1, 4), d - R.range(1, 4)); z += d; } x += ww; } };
   const downtownH = (x, z) => { const r = Math.hypot(x, z + 170); return 54 + 240 * Math.exp(-r * r / (190 * 190)) * R.range(.5, 1.12); };
@@ -3629,12 +3635,24 @@ function buildCityWorld() {
 
 /* far shores: real boxes, a few draws cheaper than everything else */
 function buildFarWorld() {
-  const M = new MB(40000); const R = rng(31337);
+  const M = new MB(90000); const R = rng(31337);
   const row = (x0, x1, z0, z1, n, h0, h1, lit) => { for (let i = 0; i < n; i++) { const x = R.range(x0, x1), z = R.range(z0, z1), w = R.range(40, 90), d = R.range(40, 90), h = R.range(h0, h1) * (R.chance(.14) ? 1.7 : 1); M.set({ kind: K.FACADE, em: Math.round(lit * R.range(.6, 1.2) * 255), seed: R() * 255, a: 7 }); M.extrude(rectPoly(x, z, w, d), -2, h, { c: R.pick([0x15142a, 0x1a1830, 0x121226]), grad: .6, topc: 0x1a1830, crease: false }); if (h > h1 * .8) { M.set({ kind: K.PLAIN, c: hex(0x201c36) }); M.box(x, h, z, w * .5, h * .08, d * .5, { crease: false }); glow(x, h * 1.08 + 4, z, R.pick([PAL.red, PAL.cool]), 28, 1); } } };
   row(760, 2600, -1900, 560, 170, 60, 230, .24);
   row(-2600, -760, -1900, 640, 180, 60, 240, .24);
   row(-1200, 800, -2500, -1650, 120, 90, 300, .2);
   row(-2600, -1000, -2400, -1500, 60, 80, 300, .2);
+  /* p39e: sister districts across the water, dense and tall at their hearts, so the island reads as one corner of a city
+     that keeps going. Their own random, so the rows above stay as they were */
+  { const R2 = rng(31338), TA = Math.PI * 2;
+    const cluster = (cx, cz, r, n, hMax) => { for (let i = 0; i < n; i++) { const a = R2() * TA, rr = Math.sqrt(R2()) * r, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr * .7, f = 1 - rr / r, w = R2.range(24, 52), d = R2.range(24, 52), h = 60 + hMax * f * f * R2.range(.55, 1.1);
+      M.set({ kind: K.FACADE, em: Math.round(R2.range(.2, .38) * 255), seed: R2() * 255, a: 7 }); M.extrude(rectPoly(x, z, w, d), -2, h, { c: R2.pick([0x15142a, 0x1a1830, 0x121226, 0x181a30]), grad: .6, topc: 0x1a1830, crease: false });
+      if (h > 200) { M.set({ kind: K.FACADE, em: Math.round(R2.range(.25, .4) * 255), seed: R2() * 255, a: 7 }); M.extrude(rectPoly(x, z, w * .62, d * .62), h, h * 1.16, { c: 0x1a1830, grad: .6, topc: 0x161428, crease: false }); M.set({ kind: K.PLAIN, c: hex(0x201c36) }); M.box(x, h * 1.16, z, .8, h * .1, .8, { crease: false }); glow(x, h * 1.27, z, PAL.red, 14, 1); }
+      else if (R2.chance(.2)) glow(x, h + 3, z, R2.pick([PAL.cool, PAL.magenta, PAL.orange]), 22, 1); } };
+    cluster(1250, -380, 400, 130, 520); cluster(-1320, -260, 400, 130, 480); cluster(1060, 1180, 330, 80, 360); cluster(-1120, 1260, 340, 80, 380); cluster(-60, 1700, 420, 90, 300);
+    /* the expressway carries on out of the east gate, across the water to the next district: a deck, its lights, the traffic's glow */
+    const a = [446, 40, -40], b = [930, 40, -260], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.round(L / 24);
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = lerp(a[0], b[0], t), z = lerp(a[2], b[2], t); M.set({ kind: K.PLAIN, c: hex(0x1a1830), em: 0 }); M.box(x, a[1] - 2, z, 26, 2, 26, { crease: false }); if (i % 4 === 1) M.box(x, -2, z, 5, a[1] - 2, 8, { crease: false });
+      glow(x, a[1] + 1.5, z - 4, 0xfff0d8, 7); glow(x, a[1] + 1.5, z + 4, 0xff3a3a, 7); if (i % 2) glow(x, a[1] + 8, z, PAL.orange, 9); } }
   /* breakwater with lights off to the south-east */
   for (let i = 0; i < 14; i++) { const x = 500 + i * 52, z = 480 - i * 18; M.set({ kind: K.PLAIN, c: hex(0x1a1830), em: 0 }); M.box(x, -2, z, 40, 5, 12, { crease: false }); if (i % 2) glow(x, 6, z, PAL.orange, 16); }
   return M.geom();
@@ -3718,8 +3736,9 @@ function buildCityFx() {
   for (const s of SPILLS) { M.set({ kind: 6, a: s.a, c: [1, 1, 1], seed: s.seed }); M.at(s.x, s.y, s.z, s.ry, () => { M.quad([-s.w / 2, -s.h / 2, s.wall], [s.w / 2, -s.h / 2, s.wall], [s.w / 2, s.h / 2, s.wall], [-s.w / 2, s.h / 2, s.wall], [0, 0, 1, 1]); }); if (s.roof) { const r = s.roof; M.quad([r.x - r.w / 2, r.y, r.z + r.d / 2], [r.x + r.w / 2, r.y, r.z + r.d / 2], [r.x + r.w / 2, r.y, r.z - r.d / 2], [r.x - r.w / 2, r.y, r.z - r.d / 2], [0, 0, 1, 1]); } }
   /* the wide screen's light: down the south face, down the east face, on the pavement */
   for (const [x0, z0, x1, z1, xE, y, h] of WIDE_SPILL) { const c = [.18, .62, 1]; M.set({ kind: 7, a: 170, c }); M.quad([x0 - 26, y - 22, z0 + .4], [x1 + 12, y - 22, z0 + .4], [x1 + 12, y + h + 8, z0 + .4], [x0 - 26, y + h + 8, z0 + .4], [0, 0, 1, 1]); M.quad([xE + .4, y - 22, z1 + 12], [xE + .4, y - 22, z1 - 50], [xE + .4, y + h + 8, z1 - 50], [xE + .4, y + h + 8, z1 + 12], [0, 0, 1, 1]); }
-  /* the hologram's light lying on the tower behind it */
-  M.set({ kind: 7, a: 150, c: [.16, .7, .85] }); M.quad([-92, 214, -205], [34, 214, -205], [34, 416, -205], [-92, 416, -205], [0, 0, 1, 1]); M.set({ kind: 7, a: 90, c: [1, .22, .14] }); M.quad([-66, 240, -204.5], [12, 240, -204.5], [12, 360, -204.5], [-66, 360, -204.5], [0, 0, 1, 1]);
+  /* the hologram's light lying on the tower behind it. Cut to the tower's face (x -26..26, up to its setback at 334);
+     wider, the red half hung in open sky beside the tower and showed as a red shape over the skyline */
+  M.set({ kind: 7, a: 150, c: [.16, .7, .85] }); M.quad([-26, 220, -204.6], [26, 220, -204.6], [26, 334, -204.6], [-26, 334, -204.6], [66 / 126, 6 / 202, 118 / 126, 120 / 202]); M.set({ kind: 7, a: 90, c: [1, .22, .14] }); M.quad([-26, 240, -204.3], [12, 240, -204.3], [12, 334, -204.3], [-26, 334, -204.3], [40 / 78, 0, 1, 94 / 120]);
   /* street haze blocks over the avenue: flat low quads with warm light */
   const haze = (x, z, w, y, h, c, a) => { M.set({ kind: 4, a: Math.round(a * 255), c }); M.quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], [0, 0, 1, 1]); M.quad([x + w, y, z], [x - w, y, z], [x - w, y + h, z], [x + w, y + h, z], [0, 0, 1, 1]); };
   for (let i = 0; i < 16; i++) { const z = 240 - i * 28; haze(0, z, 26, 0, R.range(26, 42), R.pick([[1, .55, .25], [1, .3, .55], [.9, .45, .4]]), .012); }
@@ -3831,17 +3850,20 @@ function aniHigh(M, g, COLS) {
     for (const sz of [-1, 1]) win((y, a, em, cc) => M.plate(gx - 7 + a * 14 + .7, y + 1, ZC + sz * 18.03, 1.3, 1.3, sz > 0 ? 0 : Math.PI, [0, 0, 1, 1], { kind: K.PLAIN, em, c: cc }));
     neonStrip(M, gx, 66, ZC - 18.05, 16, .14, .1, c, R() * 200); neonStrip(M, gx, 66, ZC + 18.05, 16, .14, .1, c, R() * 200);
   }
-  /* mega bridges between the tallest towers on the avenue */
-  { const R2 = rng(3846), hAt = (s, z) => { let h = 0; for (const f of AVE_FACES) if (f.s === s && Math.abs(z - f.z) < f.d / 2 - 2) h = f.H; return h; };
+  /* mega bridges between the tallest towers on the avenue. p39e: 12 m longer each end, run into the towers: up here the
+     towers are set back, and at 35 m the bridges stopped 3 to 10 m short of the walls */
+  { const R2 = rng(3846), RB = rng(3847), BRX = 12, hAt = (s, z) => { let h = 0; for (const f of AVE_FACES) if (f.s === s && Math.abs(z - f.z) < f.d / 2 - 2) h = f.H; return h; };
     for (let z = 104; z > -150; z -= R2.range(24, 40)) {
       const mn = Math.min(hAt(1, z), hAt(-1, z)); if (mn < 128) continue;
       const y = R2.range(105, Math.min(mn - 18, 165)), dz = R2.range(8, 11), c = R2.pick(COLS), tint = R2.pick([[0x8fd8ff, 0x34507a], [0xffc4e8, 0x6a3458], [0xffd8a0, 0x6a4a2a]]);
-      setPlain(M, 0x161420); M.box(0, y, z, 34.8, 7, dz, {}); MKT.br = (MKT.br || []).concat([[Math.round(z), Math.round(y), Math.round(dz)]]);
+      setPlain(M, 0x161420); M.box(0, y, z, 34.8 + 2 * BRX, 7, dz, {}); MKT.br = (MKT.br || []).concat([[Math.round(z), Math.round(y), Math.round(dz)]]);
       for (const sz of [-1, 1]) {
         for (let yy = y + .9; yy < y + 6.4; yy += 1.75) for (let x = -16.2; x < 16.2; x += 1.9) { const r = R2(); if (r < .3) continue; M.plate(x + .85, yy + .6, z + sz * (dz / 2 + .02), 1.6, 1.2, sz > 0 ? 0 : Math.PI, [0, 0, 1, 1], { kind: K.PLAIN, em: r < .85 ? 36 : 140, c: hex(r < .85 ? tint[1] : tint[0]) }); }
-        neonStrip(M, 0, y + 7, z + sz * (dz / 2 + .05), 34.6, .12, .08, c, R2() * 200); neonStrip(M, 0, y - .12, z + sz * (dz / 2 + .05), 34.6, .12, .08, c, R2() * 200);
+        neonStrip(M, 0, y + 7, z + sz * (dz / 2 + .05), 34.6 + 2 * BRX, .12, .08, c, R2() * 200); neonStrip(M, 0, y - .12, z + sz * (dz / 2 + .05), 34.6 + 2 * BRX, .12, .08, c, R2() * 200);
+        /* p39e: the windows on the run out to each tower, from their own random so the bridges after this stay put */
+        for (const ex of [-1, 1]) for (let yy = y + .9; yy < y + 6.4; yy += 1.75) for (let x = 17.6; x < 17.4 + BRX; x += 1.9) { const r = RB(); if (r < .3) continue; M.plate(ex * (x + .85), yy + .6, z + sz * (dz / 2 + .02), 1.6, 1.2, sz > 0 ? 0 : Math.PI, [0, 0, 1, 1], { kind: K.PLAIN, em: r < .85 ? 36 : 140, c: hex(r < .85 ? tint[1] : tint[0]) }); }
       }
-      glowQ(-17.2, 17.2, z - dz / 2 + .2, z + dz / 2 - .2, y - .03, 40, hex(tint[0])); g(0, y - 2, z, c, 14); g(-12, y + 3.5, z + dz / 2 + 1, c, 8); g(12, y + 3.5, z - dz / 2 - 1, c, 8);
+      glowQ(-17.2 - BRX, 17.2 + BRX, z - dz / 2 + .2, z + dz / 2 - .2, y - .03, 40, hex(tint[0])); g(0, y - 2, z, c, 14); g(-12, y + 3.5, z + dz / 2 + 1, c, 8); g(12, y + 3.5, z - dz / 2 - 1, c, 8);
     } }
   setPlain(M, 0);
 }
@@ -4281,7 +4303,7 @@ function harbourLife(M) {
   const win = (x, y, z, w, h, ry, c, em = 210) => { M.set({ kind: K.PLAIN, c: hex(c), em, layer: 0, a: 0 }); M.at(x, y, z, ry, () => M.quad([-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0])); M.set({ em: 0 }); };
   const bulbs = (pts) => { M.tube(pts, .03, pts.length - 1, 3, { c: 0x0a0a0e }); for (let i = 1; i < pts.length - 1; i++) { const q = pts[i]; M.set({ kind: K.PLAIN, c: hex(R.pick([0xffd8a0, 0xffd8a0, 0xff9a6a, 0x9ee8ff])), em: 255, layer: 0 }); M.box(q[0], q[1] - .12, q[2], .2, .2, .2, {}); } M.set({ em: 0 }); };
   /* the barge, in its own frame (as harbour() places it) */
-  const BX = 170, BZ = 470, BR = .25, WP = (lx, ly, lz) => [BX + lx * Math.cos(BR) + lz * Math.sin(BR), ly - 2, BZ - lx * Math.sin(BR) + lz * Math.cos(BR)];
+  const BX = 150, BZ = 472, BR = 0, WP = (lx, ly, lz) => [BX + lx * Math.cos(BR) + lz * Math.sin(BR), ly - 2, BZ - lx * Math.sin(BR) + lz * Math.cos(BR)];
   M.at(BX, -2, BZ, BR, () => {
     /* rails and strung lights both sides */
     setPlain(M, 0x1a1820); for (const sz of [-1, 1]) { M.box(-2, 5, sz * 12.7, 126, .08, .08, {}); for (let x = -64; x < 62; x += 3) M.box(x, 5, sz * 12.7, .07, 1.1, .07, {}); M.box(-2, 6.05, sz * 12.7, 126, .06, .06, {}); }
@@ -4305,24 +4327,41 @@ function harbourLife(M) {
   });
   glow(...WP(58, 9, 14), 0xffd8a0, 16); glow(...WP(66, 11, 0), 0xffd8a0, 14); glow(...WP(62, 10, 12), PAL.cyan, 4); glow(...WP(60, 26, 0), 0xffffff, 4, 1); glow(...WP(60, 23, 2), PAL.green, 3);
   for (const sz of [-1, 1]) for (let x = -60; x < 50; x += 12) glow(...WP(x, 8.3, sz * 13), 0xffd8a0, 4.5);
-  /* the tug alongside */
-  { const [tx, , tz] = WP(-74, 0, 6); M.at(tx, -.8, tz, BR + Math.PI / 2 * 0, () => { setPlain(M, 0x8a2a24); M.loft([[[-3, 0, -8], [3, 0, -8], [2.4, 0, 6], [0, 0, 9]], [[-3.6, 2.4, -8.6], [3.6, 2.4, -8.6], [3, 2.6, 6.4], [0, 3, 10]]], { c: 0x8a2a24 });
+  /* p39e: the tug against the container ship's flank, pushing her onto the quay */
+  { const tx = 292, tz = 346; M.at(tx, -.8, tz, Math.PI, () => { setPlain(M, 0x8a2a24); M.loft([[[-3, 0, -8], [3, 0, -8], [2.4, 0, 6], [0, 0, 9]], [[-3.6, 2.4, -8.6], [3.6, 2.4, -8.6], [3, 2.6, 6.4], [0, 3, 10]]], { c: 0x8a2a24 });
       setPlain(M, 0xd8d0c0); M.box(0, 2.4, -2, 4.4, 2.8, 5, {}); M.box(0, 5.2, -2.6, 3.4, 1.8, 3, {}); setPlain(M, 0x1a1a20); M.cyl(0, 5.2, .6, .5, .5, 3, 8, {}); for (const sx of [-1, 1]) setPlain(M, 0x1a1a1e), M.cyl(sx * 3.4, 1.4, 0, .5, .5, .5, 8, {}); });
     for (const [x, y, z] of [[0, 6, -2.6]]) glow(tx + x, y, tz + z, 0xffe0b0, 7); M.set({ kind: K.PLAIN, c: hex(0xffe0b0), em: 220, layer: 0 }); M.box(tx, 5.8, tz - 1.6, 3.2, .7, .05, {}); M.set({ em: 0 }); }
-  /* the ferry coming in: two decks of lit windows, a lit name band, a wake */
-  { const fx = 214, fz = 392, fr = -1.5; M.at(fx, -1.6, fz, fr, () => {
+  /* the ferry coming in to its terminal on the west pier's head: two decks of lit windows, a lit name band, a wake */
+  { const fx = -19, fz = 440, fr = Math.PI; M.at(fx, -1.6, fz, fr, () => {
       setPlain(M, 0xe8e4dc); M.loft([[[-5, 0, -22], [5, 0, -22], [4, 0, 16], [0, 0, 22]], [[-6.2, 3.2, -23], [6.2, 3.2, -23], [5.4, 3.4, 17], [0, 4, 25]]], { c: 0xe8e4dc });
       setPlain(M, 0x2a3a5a); M.box(0, 3.2, -6, 11.6, .7, 32, {}); setPlain(M, 0xdcd6cc); M.box(0, 3.9, -6, 10.6, 3, 28, {}); M.box(0, 6.9, -9, 9, 2.6, 18, {}); setPlain(M, 0x3a3a44); M.box(0, 9.5, -4, 4, 2.2, 4, {});
       for (const sx of [-1, 1]) { for (let k = 0; k < 12; k++) { M.set({ kind: K.PLAIN, c: hex(0xffe0a8), em: 230, layer: 0 }); M.box(sx * 5.31, 4.9, -19 + k * 2.2, .04, 1.1, 1.5, {}); }
         for (let k = 0; k < 7; k++) M.box(sx * 4.51, 7.7, -17 + k * 2.3, .04, 1, 1.6, {}); M.set({ kind: K.NEON, c: hex(PAL.cyan), seed: 77 }); M.box(sx * 5.32, 3.5, -6, .04, .18, 30, {}); }
       M.set({ em: 0 }); setPlain(M, 0x2a2a30); M.box(0, 11.7, -4, .2, 4, .2, {}); });
-    glow(fx, 6, fz, 0xffe0a8, 30); glow(fx + 22, 6, fz + 7, 0xffffff, 6); glow(fx, 16, fz, PAL.red, 3, 1);
+    glow(fx, 6, fz, 0xffe0a8, 30); glow(fx + Math.sin(fr) * 24, 6, fz + Math.cos(fr) * 24, 0xffffff, 6); glow(fx, 16, fz, PAL.red, 3, 1);
     M.set({ kind: K.PLAIN, c: [.85, .92, 1], em: 90, layer: 0, a: 0 }); for (let k = 0; k < 6; k++) { const d = -26 - k * 6, w = 2 + k * 1.4, cx = fx + Math.cos(fr) * 0 + Math.sin(fr) * d, cz = fz + Math.cos(fr) * d; M.at(cx, -.3, cz, fr, () => { M.quad([-w, 0, -2.6], [w, 0, -2.6], [w, 0, 2.6], [-w, 0, 2.6]); }); } M.set({ em: 0 }); }
-  /* fishing boats with a lamp on a pole, out between the barge and the quay */
-  for (let i = 0; i < 9; i++) { const x = R.range(170, 330), z = R.range(340, 430), ry = R.range(0, Math.PI * 2), L0 = R.range(9, 14), c = R.pick([0x2a4a44, 0x7a2a3a, 0x24384a, 0xb09a78]);
-    if (Math.abs(x - 214) < 34 && Math.abs(z - 392) < 14) continue; if (z < 352 && x < 320) continue;
-    M.at(x, -.7, z, ry, () => { smallBoat(M, L0, c, 0xffd08a); setPlain(M, 0x1a1a20); M.box(0, 2, L0 * .3, .1, 4.5, .1, {}); M.set({ kind: K.PLAIN, c: hex(0xfff0c8), em: 255, layer: 0 }); M.box(0, 6.4, L0 * .3, .35, .35, .35, {}); M.set({ em: 0 }); });
-    glow(x + Math.sin(ry) * L0 * .3, 6.4, z + Math.cos(ry) * L0 * .3, 0xfff0c8, 7); glow(x, 2.4, z, 0xffd08a, 8); }
+  /* p39e: the pontoon out to the barge: a floating deck from the shore, lamps along it, a ramp up to her rail */
+  { const PXp = 104, z0 = 336, z1 = 452; setPlain(M, 0x3a3028); M.box(PXp, -1.4, (z0 + z1) / 2, 3.2, .7, z1 - z0, {}); setPlain(M, 0x2a2420); for (let z = z0 + 3; z < z1; z += 6) M.box(PXp, -1.6, z, 3.6, .5, .4, {});
+    setPlain(M, 0x1a1820); for (const sx of [-1, 1]) M.box(PXp + sx * 1.55, -.7, (z0 + z1) / 2, .06, .06, z1 - z0, {});
+    for (let z = z0 + 8; z < z1; z += 14) { setPlain(M, 0x1e1c24); M.box(PXp - 1.5, -.7, z, .12, 3.2, .12, {}); M.set({ kind: K.PLAIN, c: hex(0xffd8a0), em: 240, layer: 0 }); M.box(PXp - 1.5, 2.5, z, .3, .36, .3, {}); M.set({ em: 0 }); glow(PXp - 1.5, 2.7, z, 0xffd8a0, 4); }
+    setPlain(M, 0x3a3028); M.quad([PXp - 1.4, -.7, z1], [PXp + 1.4, -.7, z1], [PXp + 1.4, 3.05, BZ - 13], [PXp - 1.4, 3.05, BZ - 13]); M.quad([PXp + 1.4, -.7, z1], [PXp - 1.4, -.7, z1], [PXp - 1.4, 3.05, BZ - 13], [PXp + 1.4, 3.05, BZ - 13]);
+    /* the fishing fleet tied up along it, bows to sea or to shore, a lamp on a pole each */
+    for (const sx of [-1, 1]) for (let z = sx < 0 ? 380 : 356; z < 446; z += 15) { if (!R.chance(.8)) continue; const L0 = R.range(9, 13), x = PXp + sx * (1.6 + L0 * .2 + .5), ry = R.chance(.5) ? 0 : Math.PI, c = R.pick([0x2a4a44, 0x7a2a3a, 0x24384a, 0xb09a78]);
+      M.at(x, -.7, z, ry, () => { smallBoat(M, L0, c, 0xffd08a); setPlain(M, 0x1a1a20); M.box(0, 2, L0 * .3, .1, 4.5, .1, {}); M.set({ kind: K.PLAIN, c: hex(0xfff0c8), em: 255, layer: 0 }); M.box(0, 6.4, L0 * .3, .35, .35, .35, {}); M.set({ em: 0 }); });
+      glow(x, 6.4, z + Math.cos(ry) * L0 * .3, 0xfff0c8, 6); glow(x, 2.4, z, 0xffd08a, 7); } }
+  /* the channel out of the container basin, buoyed red and green, and three boats heading out down it, lamps lit, a wake each */
+  const CH0 = [262, 372], CH1 = [330, 590], CHd = Math.hypot(CH1[0] - CH0[0], CH1[1] - CH0[1]), CHx = (CH1[0] - CH0[0]) / CHd, CHz = (CH1[1] - CH0[1]) / CHd, CHry = Math.atan2(CHx, CHz);
+  for (const t of [.3, .55, .8]) { const x = lerp(CH0[0], CH1[0], t) - CHz * 9, z = lerp(CH0[1], CH1[1], t) + CHx * 9, L0 = R.range(10, 13), c = R.pick([0x2a4a44, 0x7a2a3a, 0x24384a]);
+    M.at(x, -.7, z, CHry, () => { smallBoat(M, L0, c, 0xffd08a); setPlain(M, 0x1a1a20); M.box(0, 2, L0 * .3, .1, 4.5, .1, {}); M.set({ kind: K.PLAIN, c: hex(0xfff0c8), em: 255, layer: 0 }); M.box(0, 6.4, L0 * .3, .35, .35, .35, {});
+      M.set({ kind: K.PLAIN, c: [.85, .92, 1], em: 80, layer: 0, a: 0 }); for (let k = 0; k < 4; k++) { const d = -L0 * .55 - k * 3.4, w = .9 + k * .8; M.quad([-w, .72, d - 1.5], [w, .72, d - 1.5], [w, .72, d + 1.5], [-w, .72, d + 1.5]); } M.set({ em: 0 }); });
+    glow(x + CHx * L0 * .3, 6.4, z + CHz * L0 * .3, 0xfff0c8, 7); glow(x, 2.4, z, 0xffd08a, 8); }
+  /* p39e: the ferry terminal on the head of the west pier: a lit glass hall, a sign, the berth's fenders and lamps */
+  { const x = -38, z = 382; setPlain(M, 0x3a3548); M.box(x, -2, z + 4, 24, 3.4, 22, { c: 0x4a4656 });
+    setPlain(M, 0x2a2e38); M.box(x - 3, 1.4, z + 2, 14, 5, 12, { topc: 0x3a3e48 }); setPlain(M, 0x1e2028); M.box(x - 3, 6.4, z + 2, 15.4, .4, 13.4, {});
+    M.set({ kind: K.PLAIN, c: hex(0xffe6b8), em: 200, layer: 0 }); for (const [dx, dz, w, d] of [[0, 6.02, 12, .05], [0, -6.02, 12, .05], [7.02, 0, .05, 10], [-7.02, 0, .05, 10]]) M.box(x - 3 + dx, 2, z + 2 + dz, w, 3.2, d, {}); M.set({ em: 0 });
+    setPlain(M, 0x101014); M.box(x - 3, 6.8, z + 8.3, 9, 1.6, .2, {}); M.set({ kind: K.NEON, c: hex(PAL.cyan), seed: 52 }); M.box(x - 3, 7.7, z + 8.45, 7.6, .14, .05, {}); M.box(x - 3, 7.05, z + 8.45, 5, .12, .05, {}); M.set({ kind: K.NEON, c: hex(0xffc070), seed: 53 }); M.box(x - 6.6, 7.4, z + 8.45, .14, .9, .05, {});
+    setPlain(M, 0x1a1a1e); for (let k = 0; k < 4; k++) M.cyl(x + 11.4, -2, z - 4 + k * 5, .5, .5, 4.2, 8, {});
+    glow(x - 3, 3.6, z + 9, 0xffe6b8, 14); glow(x - 3, 7.4, z + 9, PAL.cyan, 5); glow(x + 10, 4, z + 10, 0xffd8a0, 6); pool(x - 3, z + 12, 14, 0xffe6b8, .5); }
   /* a container ship at the cranes, being loaded: hull, stacked boxes, the bridge lit, work lights, a box on the hook */
   { const sx = 252, sz = 326; M.at(sx, -2, sz, Math.PI / 2, () => {
       setPlain(M, 0x1e2a3a); M.loft([[[-8, 0, -50], [8, 0, -50], [8, 0, 44], [0, 0, 56]], [[-9, 9, -52], [9, 9, -52], [9, 9, 46], [0, 9.6, 62]]], { c: 0x1e2a3a });
@@ -4342,7 +4381,7 @@ function harbourLife(M) {
     setPlain(M, 0x111114); M.box(274, 24, 330, .08, 11.6, .08, {}); M.box(273, 24, 330, .08, 11.6, .08, {}); M.box(273.5, 23.6, 330, 6.4, .4, 2.6, { c: 0x2a2a30 });
     setPlain(M, 0xc99a3a); M.box(273.5, 21, 330, 6, 2.6, 2.4, { c: 0xc99a3a }); }
   /* buoys marking the channel, red and green, blinking */
-  for (let i = 0; i < 8; i++) { const t = i / 7, x = lerp(80, 380, t), z = lerp(380, 520, t); for (const [dz, c] of [[-24, PAL.red], [24, PAL.green]]) { setPlain(M, c === PAL.red ? 0x8a2222 : 0x227a44); M.cyl(x, -.6, z + dz, .7, .4, 2.4, 8, {}); glow(x, 2.2, z + dz, c, 3.4, 1); } }
+  for (let i = 0; i < 8; i++) { const t = i / 7; for (const [o, c] of [[-26, PAL.red], [26, PAL.green]]) { const x = lerp(CH0[0], CH1[0], t) - CHz * o, z = lerp(CH0[1], CH1[1], t) + CHx * o; setPlain(M, c === PAL.red ? 0x8a2222 : 0x227a44); M.cyl(x, -.6, z, .7, .4, 2.4, 8, {}); glow(x, 2.2, z, c, 3.4, 1); } }
   setPlain(M, 0);
 }
 /* p39: the castle's grounds. A lantern walk from the hall door down through a fountain garden to stone gateposts on
@@ -4426,12 +4465,78 @@ function hideoutRoof(M) {
   ANI_WALKS.push({ pts: [[-78, Y, -1.5], [-63, Y, -1.5]], n: 1, sp: 1 / 30 }); ANI_WALKS.push({ pts: [[-63, Y, -.5], [-78, Y, -.5]], n: 1, sp: 1 / 30 });
   setPlain(M, 0);
 }
+/* p39e: the ski village made a winter town. How you get there: the ferry pier on the valley shore, a path of stone
+   lanterns up to a red gate, the village behind it with paper lanterns strung house to house. An onsen steaming at its
+   edge, floodlit runs for night skiing, frosted "snow monster" trees on the upper slopes, people walking up from the pier */
+const VIL = [];
+function villageLife(M) {
+  const R = rng(3961), G = (x, z) => mtnH(x, z) - 2, PX = 300;
+  const clearOf = (x, z, m) => !VIL.some(b => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
+  const inView = (x, z) => x > CH.x - 12 && x < CH.x + 60 && Math.abs(z - CH.z) < 24 + Math.max(0, x - CH.x) * .35;
+  const nearLift = (x, z, r) => Math.hypot(x - SKI.gBase[0], z - SKI.gBase[1]) < 26 + r || Math.hypot(x - SKI.chair[0][0], z - SKI.chair[0][1]) < 12 + r;
+  const toro = (x, z) => { const g = G(x, z); setPlain(M, 0x6a6874); M.box(x, g - .3, z, .9, .5, .9, {}); M.box(x, g + .2, z, .4, .9, .4, {}); M.set({ kind: K.PLAIN, c: hex(0xffd08a), em: 230, layer: 0 }); M.box(x, g + 1.1, z, .8, .6, .8, {}); M.set({ em: 0 });
+    setPlain(M, 0x5a5864); M.box(x, g + 1.7, z, 1.3, .25, 1.3, { topc: 0xdfe6f2 }); glow(x, g + 1.4, z, 0xffd08a, 4); };
+  /* the ferry pier on the shore, lamps on it, the little ferry tied up */
+  { const z0 = -678, z1 = -628; setPlain(M, 0x3a3028); M.box(PX, -2, (z0 + z1) / 2, 5, 3, z1 - z0, { topc: 0x4a3c30 }); setPlain(M, 0x1e1c24); for (let z = z0 + 6; z < z1; z += 12) for (const sx of [-1, 1]) { M.box(PX + sx * 2.3, 1, z, .14, 3.4, .14, {}); M.set({ kind: K.PLAIN, c: hex(0xffd8a0), em: 240, layer: 0 }); M.box(PX + sx * 2.3, 4.4, z, .34, .4, .34, {}); M.set({ em: 0 }); glow(PX + sx * 2.3, 4.6, z, 0xffd8a0, 4); }
+    M.at(PX + 8.2, -.7, -640, Math.PI, () => smallBoat(M, 22, 0x24384a, 0xffe0a8)); glow(PX + 8.2, 3, -640, 0xffe0a8, 14); glow(PX + 8.2, 9, -650, PAL.red, 3, 1);
+    setPlain(M, 0x101014); M.box(PX, 1, z1 - 1, 4, 2.2, .2, {}); M.set({ kind: K.NEON, c: hex(PAL.cyan), seed: 61 }); M.box(PX, 2.5, z1 - .85, 3.2, .12, .05, {}); M.box(PX, 1.9, z1 - .85, 2, .1, .05, {}); }
+  /* the lantern path up from the pier to the gate, trodden snow, stone lanterns both sides */
+  { M.set({ kind: K.PLAIN, c: hex(0x34303a), em: 0, layer: 0, a: 0 }); for (let z = -682; z > -786; z -= 4) { const a = G(PX, z) + .12, b = G(PX, z - 4) + .12; M.quad([PX - 2, a, z], [PX + 2, a, z], [PX + 2, b, z - 4], [PX - 2, b, z - 4]); } M.set({ em: 0 });
+    for (let z = -690; z > -780; z -= 11) for (const sx of [-1, 1]) toro(PX + sx * 3.6, z); }
+  /* the gate at the village's foot: red posts, black lintel, a tie beam, a lantern hung under it */
+  { const tz = -786, g = G(PX, tz); M.set({ kind: K.PLAIN, c: hex(0xc8382c), em: 46, layer: 0 }); for (const sx of [-1, 1]) M.cyl(PX + sx * 3.4, g - .2, tz, .42, .36, 7.2, 10, {}); M.box(PX, g + 5.6, tz, 8.6, .5, .6, {});
+    setPlain(M, 0x1a1418); M.box(PX, g + 6.9, tz, 10.4, .55, 1.1, { topc: 0xdfe6f2 }); M.set({ kind: K.PLAIN, c: hex(0xc8382c), em: 46, layer: 0 }); M.box(PX, g + 6.5, tz, 9.6, .4, .8, {}); M.set({ em: 0 });
+    M.set({ kind: K.PLAIN, c: hex(0xff7a4a), em: 255, layer: 0 }); M.cyl(PX, g + 4.2, tz, .45, .45, 1, 10, {}); M.set({ em: 0 }); glow(PX, g + 4.7, tz, 0xff7a4a, 7); glow(PX, g + 7, tz, PAL.red, 9); for (const sx of [-1, 1]) glow(PX + sx * 3.4, g + 3, tz + 1, 0xff4a3a, 6); }
+  /* the old town round it: timber houses with steep roofs under snow, lit windows, a lantern by each door */
+  for (let n = 0, tries = 0; n < 26 && tries < 600; tries++) { const x = R.range(232, 376), z = R.range(-935, -796), w = R.range(7, 11), d = R.range(6, 9), h = R.range(3.8, 5.6);
+    if (!clearOf(x, z, Math.max(w, d) / 2 + 3) || inView(x, z) || nearLift(x, z, 8) || (Math.abs(x - PX) < 9 + w / 2 && z > -830)) continue;
+    const ys = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].map(([a, b]) => G(x + a, z + b)), y = Math.min(...ys), y1 = Math.max(...ys); if (y1 - y > 3.5 || y < 4) continue;
+    const wall = R.pick([0x5a3a2a, 0x4a3a34, 0x6a5040, 0x3a3440, 0x5a4a44]), fz = z + d / 2 + .03;
+    setPlain(M, wall); M.box(x, y - 1.5, z, w, h + 1.5, d, {}); setPlain(M, mixC(wall, 0x000000, .4)); M.box(x, y + h - .3, z, w + .2, .3, d + .2, {});
+    M.loft([rectPoly(x, z, w + 1.6, d + 1.8).map(p => [p[0], y + h, p[1]]), rectPoly(x, z, w + 1.2, .5).map(p => [p[0], y + h + d * .62, p[1]])], { c: 0xdfe6f2, grad: .7 });
+    const c = R.pick([0xffd8a0, 0xffc880, 0xffe0b8]); M.set({ kind: K.PLAIN, c: hex(c), em: 220, layer: 0 }); const nw = Math.max(1, Math.round(w / 3.2));
+    for (let k = 0; k < nw; k++) { if (R.chance(.25)) continue; M.box(x - w / 2 + (k + .5) * w / nw, y + 1.3, fz, 1.3, 1.1, .05, {}); M.box(x - w / 2 + (k + .5) * w / nw, y + 1.3, z - d / 2 - .03, 1.3, 1.1, .05, {}); }
+    M.set({ kind: K.PLAIN, c: hex(0xff5a3a), em: 255 }); M.cyl(x + w / 2 - 1.2, y + 1.9, fz + .5, .28, .28, .55, 8, {}); M.set({ em: 0 }); glow(x + w / 2 - 1.2, y + 2.1, fz + .6, 0xff7a4a, 3.4); glow(x, y + 1.6, fz + 2.5, c, 6);
+    VIL.push({ x, z, w, d, h, y }); n++; }
+  /* paper lanterns strung house to house, red and warm, a light in every second one */
+  { const hs = VIL.filter(b => !inView(b.x, b.z)); let n = 0; const used = new Set();
+    for (let i = 0; i < hs.length && n < 18; i++) { const a = hs[i]; let best = -1, bd = 1e9; for (let j = 0; j < hs.length; j++) { if (j === i || used.has(j * 100 + i)) continue; const d = Math.hypot(hs[j].x - a.x, hs[j].z - a.z); if (d > 12 && d < 34 && d < bd) { bd = d; best = j; } } if (best < 0) continue; used.add(i * 100 + best);
+      const b = hs[best], ux = (b.x - a.x) / bd, uz = (b.z - a.z) / bd, ea = Math.min(a.w, a.d) * .45, eb = Math.min(b.w, b.d) * .45;
+      const A = [a.x + ux * ea, a.y + a.h - .6, a.z + uz * ea], B = [b.x - ux * eb, b.y + b.h - .6, b.z - uz * eb], L = Math.hypot(B[0] - A[0], B[2] - A[2]), k = Math.max(4, Math.round(L / 2.4)), pts = [];
+      for (let q = 0; q <= k; q++) { const t = q / k; pts.push([lerp(A[0], B[0], t), lerp(A[1], B[1], t) - Math.sin(t * Math.PI) * 1.4, lerp(A[2], B[2], t)]); }
+      M.tube(pts, .03, k, 3, { c: 0x0a0a0e });
+      for (let q = 1; q < k; q++) { const c = R.pick([0xff5a3a, 0xff7a3a, 0xffb050, 0xff5a3a]); M.set({ kind: K.PLAIN, c: hex(c), em: 255, layer: 0 }); M.cyl(pts[q][0], pts[q][1] - .75, pts[q][2], .3, .3, .6, 8, {}); if (q % 2) glow(pts[q][0], pts[q][1] - .45, pts[q][2], c, 3.2); } M.set({ em: 0 }); n++; } }
+  /* the onsen: a stone ring of hot water, rocks, a bathhouse with a lit screen, steam lit from below */
+  { const C = [[256, -812], [352, -812], [252, -862], [358, -846], [246, -902]].find(([x, z]) => clearOf(x, z, 9) && !inView(x, z) && !nearLift(x, z, 8));
+    if (C) { const [ox, oz] = C, y0 = G(ox, oz);
+      setPlain(M, 0x55545e); M.cyl(ox, y0 - .5, oz, 6.2, 6.2, 1, 18, { topc: 0x6a6a74 }); M.set({ kind: K.PLAIN, c: [.5, .85, .86], em: 120, layer: 0 }); M.cyl(ox, y0 + .38, oz, 5.5, 5.5, .1, 18, {}); M.set({ em: 0 });
+      for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + R.range(-.1, .1); M.blob(ox + Math.cos(a) * 6.1, y0 + .4, oz + Math.sin(a) * 6.1, R.range(.6, 1.1), { c: R.pick([0x6a6a74, 0x5a5a66, 0xdfe6f2]), r: R }); }
+      setPlain(M, 0x5a3a2a); M.box(ox, y0, oz - 10, 10, 3.4, 5, {}); setPlain(M, 0x3a2a22); M.box(ox, y0 + 3.4, oz - 10, 11.4, .5, 6.4, { topc: 0xdfe6f2 });
+      M.set({ kind: K.PLAIN, c: hex(0xffe0b0), em: 210, layer: 0 }); M.box(ox - 1.5, y0 + .5, oz - 7.47, 5, 2.4, .05, {}); M.set({ kind: K.PLAIN, c: hex(0xc83a3a), em: 60 }); M.box(ox + 3, y0 + 1.6, oz - 7.45, 1.8, 1.4, .05, {}); M.set({ em: 0 });
+      setPlain(M, 0x7a6a4a); for (let k = 0; k <= 24; k++) { const a = -Math.PI * (.05 + k / 24 * .9); if (Math.abs(Math.cos(a)) < .5) continue; M.box(ox + Math.cos(a) * 9, y0 - .2, oz + Math.sin(a) * 9, .22, 2.4, .22, {}); }
+      glow(ox - 1.5, y0 + 1.6, oz - 6.6, 0xffe0b0, 8); glow(ox, y0 + .8, oz, 0x9ee8e0, 10);
+      for (let k = 0; k < 7; k++) glow(ox + R.range(-2.5, 2.5), y0 + 1.2 + k * 1.3, oz + R.range(-2.5, 2.5), 0xe8f0ff, 4 + k * 1.1, 1);
+      toro(ox + 7.5, oz + 5); toro(ox - 7.5, oz + 5); } }
+  /* night skiing: floodlight poles down the runs, either side by turns */
+  { let side = 1; for (const line of SKI.pistes) for (let i = 0; i < line.length - 1; i++) { const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
+      for (let t = 18; t < L; t += 46) { side = -side; const x = lerp(a[0], b[0], t / L) + nx * 16 * side, z = lerp(a[1], b[1], t / L) + nz * 16 * side; if (nearLift(x, z, 4) || inView(x, z) || !clearOf(x, z, 4)) continue; const g = G(x, z);
+        setPlain(M, 0x2a2a34); M.box(x, g - .5, z, .3, 12.5, .3, {}); M.box(x, g + 11.6, z, 1.8, .3, .4, {}); M.set({ kind: K.PLAIN, c: hex(0xeaf4ff), em: 255, layer: 0 }); M.box(x - .5, g + 11.2, z, .5, .4, .5, {}); M.box(x + .5, g + 11.2, z, .5, .4, .5, {}); M.set({ em: 0 });
+        glow(x, g + 11.4, z, 0xeaf4ff, 9); glow(x - nx * 12 * side, g + 2, z - nz * 12 * side, 0xd8e8ff, 22); } } }
+  /* frosted trees on the upper slopes, snow packed on until they stand like figures */
+  for (let n = 0, tries = 0; n < 90 && tries < 1400; tries++) { const x = R.range(120, 500), z = R.range(-1090, -975), g = G(x, z); if (g < 70 || g > 420 || skiPiste(x, z) > .05 || nearLift(x, z, 10)) continue; const s = R.range(.8, 1.4);
+    for (let k = 0; k < 3; k++) M.blob(x + R.range(-.4, .4), g + (1.2 + k * 2.3) * s, z + R.range(-.4, .4), (2 - k * .45) * s, { c: R.pick([0xe8eef8, 0xdfe6f2, 0xd4def0]), r: R, sy: 1.35 }); n++; }
+  /* people walking up from the pier through the gate into the village, and back */
+  { const pts = []; for (let z = -672; z >= -800; z -= 8) pts.push([PX + .8, G(PX, z) + .12, z]); pts.push([PX + 1, G(PX + 1, -812) + .12, -812]);
+    ANI_WALKS.push({ pts, n: 4, sp: 1.1 / 150 }); ANI_WALKS.push({ pts: pts.slice().reverse().map(p => [p[0] - 1.6, p[1], p[2]]), n: 3, sp: 1.1 / 150 }); }
+  setPlain(M, 0);
+}
 /* boats moored close in, their lights lie on the water */
 function nearBoats(M, R) {
   /* the water taxi: long low hull, a strip of warm windows, a red tail */
-  M.at(-6, -2, 330, 1.48, () => { setPlain(M, 0x1c2230); M.loft([[[-3.2, 0, -19], [3.2, 0, -19], [1.6, 0, 19], [-1.6, 0, 19]], [[-3.8, 2.2, -20], [3.8, 2.2, -20], [.3, 2.8, 25], [-.3, 2.8, 25]]], { c: 0x1c2230 }); setPlain(M, 0x2a3244); M.loft([[[-3.8, 2.2, -20], [3.8, 2.2, -20], [.3, 2.8, 25], [-.3, 2.8, 25]], [[-2.6, 2.4, -16], [2.6, 2.4, -16], [1.4, 2.6, 14], [-1.4, 2.6, 14]]], { c: 0x2a3244 }); setPlain(M, 0x3a4256); M.box(0, 2.4, -2, 4.6, 2.6, 26, { topc: 0x1a2030 }); M.set({ kind: K.PLAIN, em: 240, c: hex(0xffd8a0) }); for (let i = 0; i < 13; i++) { M.box(2.32, 3.1, -13.5 + i * 1.9, .03, 1.1, 1.5, {}); M.box(-2.32, 3.1, -13.5 + i * 1.9, .03, 1.1, 1.5, {}); } M.set({ em: 0 }); setPlain(M, 0x1a2030); M.box(0, 5, -2, 4.9, .12, 26.4, {}); M.set({ kind: K.NEON, c: hex(PAL.cyan), seed: 0 }); for (const sx of [-2.46, 2.46]) M.box(sx, 4.98, -2, .06, .06, 26, {}); setPlain(M, 0x25283a); M.cyl(0, 5, 6, .1, .05, 6, 4, { top: false }); });
-  glow(-6, 3.2, 330, 0xffc880, 32); glow(-29, 3, 332, PAL.red, 5, 1); glow(16, 3, 329, 0xffffff, 5);
-  for (const [x, z, ry, L0, c, lc] of [[-70, 348, -.5, 18, 0x24384a, PAL.cyan], [34, 334, 1.2, 15, 0x2a4a44, 0xff8a5a], [-96, 340, .9, 24, 0xb09a78, PAL.magenta]]) {
+  setPlain(M, 0x3a3028); M.box(-6, -1.4, 342, 4, .7, 14, {}); setPlain(M, 0x1e1c24); for (const sx of [-1, 1]) M.box(-6 + sx * 1.9, -.7, 342, .08, 1, 14, {});   /* p39e: off the shore (it sat on it), at a landing stage */
+  M.at(-6, -2, 352, 1.48, () => { setPlain(M, 0x1c2230); M.loft([[[-3.2, 0, -19], [3.2, 0, -19], [1.6, 0, 19], [-1.6, 0, 19]], [[-3.8, 2.2, -20], [3.8, 2.2, -20], [.3, 2.8, 25], [-.3, 2.8, 25]]], { c: 0x1c2230 }); setPlain(M, 0x2a3244); M.loft([[[-3.8, 2.2, -20], [3.8, 2.2, -20], [.3, 2.8, 25], [-.3, 2.8, 25]], [[-2.6, 2.4, -16], [2.6, 2.4, -16], [1.4, 2.6, 14], [-1.4, 2.6, 14]]], { c: 0x2a3244 }); setPlain(M, 0x3a4256); M.box(0, 2.4, -2, 4.6, 2.6, 26, { topc: 0x1a2030 }); M.set({ kind: K.PLAIN, em: 240, c: hex(0xffd8a0) }); for (let i = 0; i < 13; i++) { M.box(2.32, 3.1, -13.5 + i * 1.9, .03, 1.1, 1.5, {}); M.box(-2.32, 3.1, -13.5 + i * 1.9, .03, 1.1, 1.5, {}); } M.set({ em: 0 }); setPlain(M, 0x1a2030); M.box(0, 5, -2, 4.9, .12, 26.4, {}); M.set({ kind: K.NEON, c: hex(PAL.cyan), seed: 0 }); for (const sx of [-2.46, 2.46]) M.box(sx, 4.98, -2, .06, .06, 26, {}); setPlain(M, 0x25283a); M.cyl(0, 5, 6, .1, .05, 6, 4, { top: false }); });
+  glow(-6, 3.2, 352, 0xffc880, 32); glow(-29, 3, 354, PAL.red, 5, 1); glow(16, 3, 351, 0xffffff, 5);
+  for (const [x, z, ry, L0, c, lc] of [[-74, 350, 2.6, 18, 0x24384a, PAL.cyan], [-6, 394, 2.62, 15, 0x2a4a44, 0xff8a5a], [-96, 340, .9, 24, 0xb09a78, PAL.magenta]]) {
     M.at(x, -.7, z, ry, () => smallBoat(M, L0, c, lc));
     glow(x, 2.8, z, lc, 14); glow(x, 9, z, PAL.red, 3, 1);
   }
@@ -8576,6 +8681,7 @@ const TOUR_STOPS = [
   ['THE OLD MARKET', 'The island before the towers. Lanterns, tarps, and traders whose grandparents sold the same things.', [262, 6, 58], [160, 3.5, 62]],
   ['THE HARBOUR', 'Everything Arcadia eats or sells comes through here. The cranes have not stopped since the city was built.', [330, 13, 412], [236, 17, 330]],
   ['THE CASTLE', 'The oldest stones on the island. Built as a fortress, kept as a school, still standing guard on the point.', [-172, 30, 378], [-214, 8, 310]],
+  ['THE MOUNTAIN', 'Across the water the snow comes early. The baths stay hot, and the runs stay lit until the last skier is down.', [312, 16, -660], [298, 34, -840]],
   ['THE ISLAND', 'Small enough to cross in a night. Deep enough that nobody has seen all of it.', [0, 420, 200], [0, 0, -120]],
   ['ARCADIA', 'Home. The lights stay on.'],
 ];
@@ -8592,7 +8698,8 @@ const TOUR_VIA = [
   [[[60, 200, 90], [200, 20, 90]], [[230, 90, 150], [195, 10, 80]]],
   [[[300, 45, 200], [260, 20, 300]], [[370, 32, 370], [240, 16, 330]]],
   [[[-90, 25, 420], [-200, 30, 300]]],
-  [[[-80, 220, 330], [-60, 0, 100]]],
+  [[[-60, 330, 160], [100, 150, -400]], [[220, 300, -440], [300, 60, -820]], [[318, 60, -600], [300, 30, -800]]],
+  [[[300, 90, -600], [200, 60, -400]], [[230, 260, -480], [60, 60, -200]]],
   [[[10, 200, 330], [-6, 110, -160]]],
 ];
 const _tp = new THREE.Vector3(), _tq = new THREE.Vector3(), _tl = new THREE.Vector3();
