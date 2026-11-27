@@ -28,9 +28,9 @@
     var q = new URLSearchParams(location.search);
     if (q.has('city')) { q.delete('city'); var rest = q.toString(); history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
   } catch (e) {}
-  window.DAYBOOK_BUILD = 'p39e';
+  window.DAYBOOK_BUILD = 'p40';
   window.DAYBOOK_CITY = true;
-  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p39e'; document.head.appendChild(l);
+  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p40'; document.head.appendChild(l);
   document.documentElement.dataset.city = '';
   var c = document.createElement('style');
   c.textContent = 'html[data-city]{background:#05040a}html[data-city] body{overflow:hidden;overscroll-behavior:none}';
@@ -38,7 +38,7 @@
 })();
 </script>
 <script type="module">
-import('./city.js?v=p39e').catch(e => window.CityApp.fallback('The city could not load.', e));
+import('./city.js?v=p40').catch(e => window.CityApp.fallback('The city could not load.', e));
 </script>
 <style>
 #noCity{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:#05040a;color:#e8e6f0;font:14px/1.45 Inter,system-ui,sans-serif}
@@ -174,7 +174,7 @@ html[data-perf=saver] *,html[data-perf=saver] *::before,html[data-perf=saver] *:
    ============================================================ */
 const KEY = 'daybook_v1';
 const BUILD = window.DAYBOOK_BUILD;   // set in <head>; shown at the bottom of Settings › Sync, so each device can show which copy it runs
-const PROGRAM_V = 2, SPLIT = ['D1', 'D2', 'D3', 'HIIT', 'D4', 'D5', 'REST'];   // program 2: five lifting days, one conditioning, one rest
+const PROGRAM_V = 3, SPLIT = ['D1', 'D2', 'REST', 'HIIT', 'D4', 'D5', 'REST'];   // program 3 (ski season): legs day is a rest day; four lifting days, one rope day, two rest
 const CATS = {
   work: { label: 'Work',     color: '#0a84ff' },
   gym:  { label: 'Training', color: '#ff9f0a' },
@@ -805,7 +805,8 @@ function migrateProgram() {
   if (S.settings.programV === PROGRAM_V) return;
   const old = S.template.slice(), t = today();
   for (let d = addDays(parse(S.since || t), -7); iso(d) < t; d = addDays(d, 1)) { const k = iso(d), o = S.workouts[k] || {}; if (!o.s) S.workouts[k] = { ...o, s: old[dowIdx(k)] || 'REST' }; }
-  S.template = SPLIT.slice(); S.settings.programV = PROGRAM_V; save();
+  /* 2 -> 3 keeps his own split and only turns its legs day into rest; older than that takes the new default */
+  S.template = S.settings.programV === 2 && S.template.length === 7 ? old.map(k => k === 'D3' ? 'REST' : k) : SPLIT.slice(); S.settings.programV = PROGRAM_V; save();
 }
 
 /* ---------- skiing (p35): the chalet is a ski lodge. His mountains are picked from this list and kept in his synced
