@@ -53,6 +53,8 @@
     'react.home': ["Shift's done. Come home.", "Off work? Good. I'm waiting."],
     'nudge.gym': ["Still time for the gym, you know.", "Your workout's waiting. Just saying."],
     // M4: their LINK grows (a reaction), and the first talk after it tells him what's new
+    'quest.clear': ["All three done. Show off.", "Quests cleared. I'm keeping count, you know.", "That's the day's three. Not bad, hunter."],
+    'quest.em': ["Hey. Something just came up. Check your quests.", "Emergency. You've got till midnight.", "Drop everything. Well, almost. New quest."],
     'link.up': ["We're getting closer. I like it.", "Look at us. Closer every week.", "You keep showing up. I noticed."],
     'link.new': ["I made a few changes around here.", "Notice anything new? I did it for you.", "I've been saving something for you."],
     // M3: her holo call (gym rest, castle study clock, shop clock-in) and Tell Mira's answers

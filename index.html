@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
 <script src="sound.js?v=p37"></script>
-<script src="mira.js?v=p37"></script>
+<script src="mira.js?v=p41"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 // Arcadia (once Daybook) is the city: the old home, Dex and its pages were retired in November 2026. The old ?city= switch and the
@@ -28,9 +28,9 @@
     var q = new URLSearchParams(location.search);
     if (q.has('city')) { q.delete('city'); var rest = q.toString(); history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
   } catch (e) {}
-  window.DAYBOOK_BUILD = 'p40';
+  window.DAYBOOK_BUILD = 'p41';
   window.DAYBOOK_CITY = true;
-  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p40'; document.head.appendChild(l);
+  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p41'; document.head.appendChild(l);
   document.documentElement.dataset.city = '';
   var c = document.createElement('style');
   c.textContent = 'html[data-city]{background:#05040a}html[data-city] body{overflow:hidden;overscroll-behavior:none}';
@@ -38,7 +38,7 @@
 })();
 </script>
 <script type="module">
-import('./city.js?v=p40').catch(e => window.CityApp.fallback('The city could not load.', e));
+import('./city.js?v=p41').catch(e => window.CityApp.fallback('The city could not load.', e));
 </script>
 <style>
 #noCity{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:#05040a;color:#e8e6f0;font:14px/1.45 Inter,system-ui,sans-serif}
@@ -260,7 +260,7 @@ function load() {
       if (!raw) continue;
       const d = defaults();
       const s = { ...d, ...raw, settings: { ...d.settings, ...raw.settings }, ui: { ...d.ui, ...raw.ui } };
-      ['tomb', 'extra', 'shakes', 'meals', 'grocery', 'snacks', 'skiDays'].forEach(k => { s[k] = s[k] || {}; });
+      ['tomb', 'extra', 'shakes', 'meals', 'grocery', 'snacks', 'skiDays', 'quests'].forEach(k => { s[k] = s[k] || {}; });
       s.ski = s.ski && Array.isArray(s.ski.mts) ? s.ski : { mts: [] };   // older backups lack newer keys
       s.study = s.study || {}; s.courses = s.courses || [];
       s.notes = s.notes || []; s.tasks = s.tasks || []; s.jobs = s.jobs || []; s.shifts = s.shifts || {}; s.workouts = s.workouts || {};
@@ -278,6 +278,7 @@ S.shakes = S.shakes || {};
 S.meals = S.meals || {};
 S.grocery = S.grocery || {};
 S.snacks = S.snacks || {};
+S.quests = S.quests || {};
 S.notes = S.notes || [];
 // Thomas Jeffery work pays $20/h; only overwrite while he hasn't set a rate himself.
 if (!S.settings.rateSet && !+S.settings.rate) S.settings.rate = 20;
@@ -314,7 +315,7 @@ function stampChanges() {
     (S[k] || []).forEach(x => { const p = was.get(x.id); if (!p || !same(p, x)) x.u = now; was.delete(x.id); });
     was.forEach((v, id) => { S.tomb[id] = now; });
   });
-  ['shifts', 'workouts', 'extra', 'shakes', 'meals', 'grocery', 'snacks', 'study', 'skiDays'].forEach(k => {
+  ['shifts', 'workouts', 'extra', 'shakes', 'meals', 'grocery', 'snacks', 'study', 'skiDays', 'quests'].forEach(k => {
     const p = prev[k] || {};
     Object.keys(S[k] || {}).forEach(d => { if (!p[d] || !same(p[d], S[k][d])) S[k][d].u = now; });
     Object.keys(p).forEach(d => { if (!S[k][d]) S.tomb[k + ':' + d] = now; });
@@ -332,7 +333,7 @@ function stampChanges() {
 // A newer version can add keys; mergeState passes them through untouched. Add new keys here.
 const KNOWN = new Set(['tasks', 'shifts', 'workouts', 'jobs', 'notes', 'clock', 'template', 'extra', 'settings', 'ui', 'tomb',
   'shakes', 'meals', 'grocery', 'snacks', 'since', 'seen', 'clearDays', 'submitted', 'settingsU', 'templateU', 'clockU',
-  'study', 'courses', 'studyClock', 'studyClockU', 'school', 'schoolU', 'ski', 'skiU', 'skiDays', 'gear', 'gearU']);
+  'study', 'courses', 'studyClock', 'studyClockU', 'school', 'schoolU', 'ski', 'skiU', 'skiDays', 'gear', 'gearU', 'quests']);
 function mergeState(local, remote) {
   if (!remote) return local;
   const out = JSON.parse(JSON.stringify(local));
@@ -346,7 +347,7 @@ function mergeState(local, remote) {
     });
     out[k] = [...m.values()].filter(x => !(out.tomb[x.id] > (x.u || 0)));
   });
-  ['shifts', 'workouts', 'extra', 'shakes', 'meals', 'grocery', 'snacks', 'study', 'skiDays'].forEach(k => {
+  ['shifts', 'workouts', 'extra', 'shakes', 'meals', 'grocery', 'snacks', 'study', 'skiDays', 'quests'].forEach(k => {
     out[k] = out[k] || {};
     Object.entries(remote[k] || {}).forEach(([d, r]) => {
       const l = out[k][d];
@@ -1421,7 +1422,7 @@ function skipShake(k) {
 /* ---------- the game layer ----------
    XP and trophies are worked out from what's already in the data rather than
    counted up separately, so two devices can never disagree about your score. */
-const XP = { task: 30, session: 50, cardio: 20, shiftDay: 15, applied: 30, interview: 60, offer: 200, clearDay: 25 };
+const XP = { task: 30, session: 50, cardio: 20, shiftDay: 15, applied: 30, interview: 60, offer: 200, clearDay: 25, skiDay: 40 };
 function xpTotal() {
   let n = 0;
   S.tasks.forEach(t => { n += t.repeat ? Object.keys(t.doneOn || {}).length * XP.task : (t.done ? XP.task : 0); });
@@ -1430,10 +1431,12 @@ function xpTotal() {
   n += Object.keys(S.shifts).filter(d => shiftHours(S.shifts[d]) > 0).length * XP.shiftDay;
   S.jobs.forEach(j => { if (j.status !== 'Wishlist') n += XP.applied; if (j.status === 'Interview') n += XP.interview; if (j.status === 'Offer') n += XP.offer; });
   n += (S.clearDays || []).length * XP.clearDay;
+  n += Object.keys(S.skiDays || {}).length * XP.skiDay;   // p41
+  n += questXP();
   return n;
 }
-// Levels get gently longer: 300, 700, 1200, 1800 …
-const levelFor = xp => { let lvl = 1, need = 300, used = 0; while (xp >= used + need) { used += need; lvl++; need += 100 * lvl; } return { lvl, into: xp - used, need }; };
+// Levels get gently longer: 300, 420, 600, 840 … (p41: quicker than before, his ask for a denser climb)
+const levelFor = xp => { let lvl = 1, need = 300, used = 0; while (xp >= used + need) { used += need; lvl++; need += 60 * lvl; } return { lvl, into: xp - used, need }; };
 
 const TROPHIES = [
   { id: 'first-step', name: 'First Step', hint: 'Tick your first task', test: () => doneTaskCount() >= 1 },
@@ -1449,6 +1452,8 @@ const TROPHIES = [
   { id: 'offer', name: 'Offer In Hand', hint: 'Get an offer', test: () => S.jobs.some(j => j.status === 'Offer') },
   { id: 'all-clear', name: 'All Clear', hint: 'Finish everything in a day', test: () => (S.clearDays || []).length >= 1 },
   { id: 'perfect-five', name: 'Five in a Row', hint: 'Five all-clear days', test: () => (S.clearDays || []).length >= 5 },
+  { id: 'quest-week', name: 'Seven Clears', hint: 'A 7 day quest streak', test: () => questBest() >= 7 },
+  { id: 'first-alarm', name: 'First Alarm', hint: 'Clear an emergency quest', test: () => questDays().some(q => q.em && q.em.done) },
 ];
 const doneTaskCount = () => S.tasks.reduce((n, t) => n + (t.repeat ? Object.keys(t.doneOn || {}).length : (t.done ? 1 : 0)), 0);
 const totalHours = () => Object.keys(S.shifts).reduce((n, d) => n + shiftHours(S.shifts[d]), 0);
@@ -1460,6 +1465,103 @@ function weekStreak() {
   }
   return n;
 }
+/* ---------- p41 quests (his ask: "make our levelling system more dense ... random tasks like solo levelling. Nothing too
+   crazy"). Three daily quests, picked from the date so every device shows the same three, all from what he already does:
+   today's session (on a rest day an easy mobility round), a side quest from his own moves, and his shakes. The session
+   and the shakes tick themselves from synced data; a side quest is a tap. About one training day in four an emergency
+   quest turns up in the afternoon and is gone at midnight; missing it costs nothing. All three cleared keeps the streak,
+   the only penalty (his pick). Four stats rank E to S from what he has done. No studying yet: nothing to study. ---------- */
+const QUEST_START = '2026-12-03';
+const QXP = { daily: 20, clear: 30, em: 60 };
+const qHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
+// side quests: [key, name, how, stat, ok on a rest day, needs the rope]
+const QSIDE = [
+  ['pushups50', 'Push-ups · 50 today', 'Any sets, any time today. Hands on the dumbbell handles, chest below them.', 'STR', 0, 0],
+  ['laterals', 'Lateral raises · 2 × 20', 'Light pair, strict, no swing. Shoulder width is the weak point.', 'STR', 0, 0],
+  ['farmer', 'Farmer hold · 3 × 45 sec', 'Heavy pair, stand tall, shoulders down. Grip and traps.', 'STR', 0, 0],
+  ['wallsit3', 'Wall sit · 3 × 60 sec', 'Ski legs. Thighs parallel, dumbbells on your thighs if it gets easy.', 'AGI', 0, 0],
+  ['swings50', 'Kettlebell swings · 50', 'Hip hinge, explosive. Any sets.', 'AGI', 0, 0],
+  ['rope5', 'Extra rope · 5 min', 'Easy and smooth on the balls of your feet. Trip less than last time.', 'AGI', 0, 1],
+  ['plank3', 'Plank · 3 × 60 sec', 'Squeeze everything. Rest a minute between.', 'VIT', 1, 0],
+  ['hollow3', 'Hollow body hold · 3 × 30 sec', 'Lower back pressed into the floor.', 'VIT', 1, 0],
+  ['angels', 'Wall angels · 3 × 10', 'Posture. Slow, back of the hands on the wall.', 'VIT', 1, 0],
+];
+// emergency quests: [key, name, how, stat, needs the rope]
+const QEM = [
+  ['em-push', 'Push-ups · 30 in one go', 'One set, no rest. Before midnight.', 'STR', 0],
+  ['em-curl', 'Curls · 25 unbroken', 'Light pair, strict, one set. Before midnight.', 'STR', 0],
+  ['em-wall', 'Wall sit · 2 min straight', 'No breaks. Before midnight.', 'AGI', 0],
+  ['em-swing', 'Kettlebell swings · 40 unbroken', 'One set. Before midnight.', 'AGI', 0],
+  ['em-rope', 'Rope · 300 skips', 'Count them. Trips are fine, keep going. Before midnight.', 'AGI', 1],
+  ['em-plank', 'Plank · 2 min straight', 'One hold. Before midnight.', 'VIT', 0],
+];
+const qManual = d => ((S.quests || {})[d] || {}).m || [];
+function questsOn(d) {
+  const w = wo(d), rest = w.s === 'REST', h = qHash('q' + d), rope = hasRope();
+  const a = rest
+    ? { k: 'mobility', slot: 'RECOVERY', name: 'Mobility · 10 min easy', how: 'Leg swings, hip circles, wall angels, arm circles. Rest day stays a rest day.', stat: 'VIT', auto: false }
+    : { k: 'sess', slot: 'TRAINING', name: `Clear today's session · ${sessName(w.s)}`, how: 'Every set ticked in the gym, or the session marked done.', stat: w.s === 'HIIT' ? 'AGI' : 'STR', auto: true, done: w.done };
+  /* a quest he has ticked stays that day's quest even if the pool changes later (the rope arriving, a new move) */
+  const m = qManual(d), pool = QSIDE.filter(q => (!rest || q[4]) && (!q[5] || rope)), sq = QSIDE.find(q => m.includes(q[0])) || pool[h % pool.length];
+  const b = { k: sq[0], slot: 'SIDE QUEST', name: sq[1], how: sq[2], stat: sq[3], auto: false };
+  const sh = (S.shakes || {})[d] || {}, due = shakesDue(sh);
+  const c = { k: 'fuel', slot: 'FUEL', name: due.length > 1 ? 'Fuel · protein shake and mass gainer' : 'Fuel · protein shake', how: 'Ticked in the gym, under Fuel.', stat: 'VIT', auto: true, done: due.every(([k]) => sh[k]) };
+  const list = [a, b, c];
+  list.forEach(q => { if (!q.auto) q.done = m.includes(q.k); });
+  /* about one training day in four; from a seeded hour between noon and 8 pm */
+  let em = null;
+  const did = QEM.find(q => m.includes(q[0]));
+  if (did || (!rest && (h >>> 8) % 4 === 0)) { const ep = QEM.filter(q => !q[4] || rope), e = did || ep[(h >>> 12) % ep.length], at = 12 + (h >>> 16) % 9;
+    em = { k: e[0], name: e[1], how: e[2], stat: e[3], at, done: m.includes(e[0]) }; }
+  return { d, list, em, n: list.filter(q => q.done).length, all: list.every(q => q.done) };
+}
+// the emergency is there once its hour comes, on its own day
+const emOpen = q => !!(q.em && (q.d < today() || new Date().getHours() >= q.em.at));
+// every day since quests began, newest last (a walk of at most 400 days, once per render)
+const questDays = () => memo('qdays', () => { const out = [], t = today(); let d = parse(QUEST_START < t ? QUEST_START : t); for (let i = 0; i < 400 && iso(d) <= t; i++, d = addDays(d, 1)) out.push(questsOn(iso(d))); return out; });
+function questXP() { return questDays().reduce((n, q) => n + q.n * QXP.daily + (q.all ? QXP.clear : 0) + (q.em && q.em.done && emOpen(q) ? QXP.em : 0), 0); }
+// the run of cleared days up to yesterday, and today when it's cleared too (today doesn't break it till it ends)
+function questStreak() { const D = questDays(); let n = 0, i = D.length - 1; if (i >= 0 && D[i].all) n++; for (i--; i >= 0 && D[i].all; i--) n++; return n; }
+function questBest() { let b = 0, n = 0; questDays().forEach(q => { n = q.all ? n + 1 : 0; if (n > b) b = n; }); return b; }
+/* stats, from what he has done (synced, so every device agrees): STR the lifting days, AGI the rope days, cardio and the
+   mountain, VIT the shakes and the core and mobility work, WORK the list and the shop. Each quest adds to its stat */
+const RANKS = [['E', 0], ['D', 100], ['C', 300], ['B', 700], ['A', 1300], ['S', 2200]];
+function questStats() {
+  const P = { STR: 0, AGI: 0, VIT: 0, WORK: 0 };
+  Object.keys(S.workouts).forEach(d => { const w = wo(d); if (!w.done) return; if (/^D\d$/.test(w.s)) P.STR += 10; else if (w.s === 'HIIT') P.AGI += 10; });
+  P.AGI += Object.keys(S.skiDays || {}).length * 15 + cardioLogs().length * 4;
+  P.VIT += Object.values(S.shakes || {}).filter(x => x && x.p).length * 3;
+  P.WORK += doneTaskCount() * 2 + Object.keys(S.shifts).filter(d => shiftHours(S.shifts[d]) > 0).length * 3;
+  questDays().forEach(q => { q.list.forEach(x => { if (x.done && x.k !== 'sess' && x.k !== 'fuel') P[x.stat] += 8; }); if (q.em && q.em.done) P[q.em.stat] += 15; });
+  return Object.entries(P).map(([k, v]) => { let r = 0; while (r < RANKS.length - 1 && v >= RANKS[r + 1][1]) r++; const nx = RANKS[r + 1];
+    return { k, v, rank: RANKS[r][0], into: v - RANKS[r][1], need: nx ? nx[1] - RANKS[r][1] : 0, next: nx ? nx[0] : '' }; });
+}
+function questTick(k) {
+  const d = today(), q = questsOn(d), x = q.list.find(y => y.k === k && !y.auto) || (q.em && emOpen(q) && q.em.k === k ? q.em : null);
+  if (!x) return false;
+  S.quests = S.quests || {}; const cur = qManual(d), on = !cur.includes(k);
+  S.quests[d] = { m: on ? [...cur, k] : cur.filter(y => y !== k) };
+  save(); if (on) { haptic(10); sfx('check'); } else sfx('uncheck');
+  MEMO.clear(); questCheck(); render(); clearTimeout(questTick.t); questTick.t = setTimeout(checkTrophies, 600);
+  return true;
+}
+/* the moments, once per device: an emergency turns up, the day's three are cleared, a stat ranks up (the first look on a
+   device only remembers where he is) */
+function questCheck() {
+  if (document.hidden) return; let q, st; try { MEMO.delete('qdays'); q = questsOn(today()); st = questStats(); } catch (e) { return; }
+  const d = q.d;
+  if (q.em && emOpen(q) && !q.em.done && lsNum('daybook_qem') !== +d.replace(/-/g, '')) { lsSet('daybook_qem', d.replace(/-/g, ''));
+    island.toast('Emergency quest · ' + q.em.name, { icon: I.bell, color: '#ff3b30', big: true, ms: 6000 }); sfx('ring'); haptic([20, 60, 20]); miraReact('quest.em', 1800); if (window.City) City.update(); return; }
+  if (q.all && lsNum('daybook_qclr') !== +d.replace(/-/g, '')) { lsSet('daybook_qclr', d.replace(/-/g, '')); const n = questStreak();
+    celebrate(`Daily quest clear · +${QXP.daily * 3 + QXP.clear} XP${n > 1 ? ' · streak ' + n : ''}`, '#ff3b30'); miraReact('quest.clear', 2600); return; }
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('daybook_ranks') || 'null'); } catch (e) {}
+  const now = Object.fromEntries(st.map(x => [x.k, x.rank]));
+  if (!seen) return void lsSet('daybook_ranks', JSON.stringify(now));
+  const up = st.find(x => seen[x.k] && RANKS.findIndex(r => r[0] === x.rank) > RANKS.findIndex(r => r[0] === seen[x.k]));
+  lsSet('daybook_ranks', JSON.stringify(now));
+  if (up) celebrate(`${up.k} rank ${up.rank}`, '#ff3b30');
+}
+setTimeout(questCheck, 6000); setInterval(questCheck, 30e3);
 /* Mira's LINK (docs/MIRA.md M4): how close they are. It comes from what he has done, so it syncs with his data: each
    cleared day 10, each session 8, each clean training week 25, each study hour 4, each task 1. It only grows: each
    device keeps the most it has seen. Levels (Mira.LINK_AT) unlock things in the city (Mira.UNLOCKS) */
@@ -1569,6 +1671,7 @@ function render() {
   island.live(); tick();
   window.City && City.update();
   clearTimeout(SND.lvT); SND.lvT = setTimeout(levelCheck, 2600);
+  clearTimeout(SND.qT); SND.qT = setTimeout(questCheck, 1400);   // p41
   // open reminders on the app icon
   try { const n = slipped().length; if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
 }
@@ -2087,6 +2190,12 @@ window.CityApp = {
     island.toast(`${rel(d)} shift cleared`, { action: { label: 'Undo', fn: () => { S.shifts[d] = JSON.parse(snap); commit(); island.toast('Restored'); } } });
   },
   // the city's own Progress, System (settings) and quick add, and the apartment's career drawer
+  // p41 the quest window: today's three, the emergency once it's out, the streak and the stats
+  quests() {
+    const q = questsOn(today()), P = levelFor(xpTotal()), e = q.em && emOpen(q) ? q.em : null, ls = x => ({ k: x.k, slot: x.slot || 'EMERGENCY', name: esc(x.name), how: esc(x.how), stat: x.stat, auto: !!x.auto, done: !!x.done });
+    return { d: q.d, list: q.list.map(ls), em: e ? { ...ls(e), xp: QXP.em } : null, n: q.n, all: q.all, xp: QXP, streak: questStreak(), best: questBest(), stats: questStats(), lvl: P.lvl, into: P.into, need: P.need };
+  },
+  questTick(k) { return questTick(k); },
   progress() {
     const xp = xpTotal(), { lvl, into, need } = levelFor(xp), got = earnedTrophies().map(t => t.id);
     return { lvl, xp, into, need, stats: [['TASKS FINISHED', doneTaskCount()], ['SESSIONS DONE', Object.values(S.workouts).filter(w => w.done).length], ['HOURS LOGGED', fh(totalHours())], ['STUDY HOURS', fh(Math.round(totalStudy() * 10) / 10)], ['CLEAN WEEKS', weekStreak()], ['DAYS CLEARED', (S.clearDays || []).length]],

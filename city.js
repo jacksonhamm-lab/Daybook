@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p40';
+export const BUILD = 'p41';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -51,6 +51,40 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .q{width:44px;min-height:44px;position:relative;align-self:stretch}
 .q span{position:absolute;inset:0;display:grid;place-items:center;font:700 13px/1 var(--hud-font);letter-spacing:.06em;color:var(--hud-cyan);box-shadow:inset 0 0 0 1px var(--hud-cyan-line);background:linear-gradient(315deg,var(--hud-cyan) 0 5px,transparent 0),rgba(10,9,13,.82)}
 .q[aria-pressed=true] span{background:linear-gradient(315deg,var(--hud-cyan) 0 5px,transparent 0),var(--hud-cyan-soft)}
+
+/* p41 quests: the pin and the window */
+.qst em{position:absolute;right:-4px;top:-5px;min-width:18px;padding:2px 3px;font:700 9px/1 var(--micro);letter-spacing:.02em;text-align:center;font-style:normal;color:#fff;background:var(--hud-red);clip-path:polygon(0 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%);pointer-events:none}
+.qst em:empty{display:none}
+/* on a phone the pin takes the signal meter's room (the apartment and the gym already hid it there) */
+@media (max-width:430px){#hud .top>.eqw{display:none}#hud.room .top>.brand,#hud.city .top>.brand{flex:1}}
+.qst.clr em{background:var(--hud-green);color:#06140a}
+.qst.em span{color:var(--hud-red);box-shadow:inset 0 0 0 1px var(--hud-red);background:linear-gradient(315deg,var(--hud-red) 0 5px,transparent 0),rgba(30,6,8,.86);animation:qpulse 1.4s ease-in-out infinite}
+@keyframes qpulse{50%{box-shadow:inset 0 0 0 1px var(--hud-red),0 0 14px rgba(255,59,48,.55)}}
+@media (prefers-reduced-motion:reduce){.qst.em span{animation:none}}
+.qhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:10px 11px;margin-bottom:6px;background:rgba(255,59,48,.08);box-shadow:inset 3px 0 0 var(--hud-red)}
+.qhd b{font:700 20px/1 var(--hud-font);letter-spacing:.1em;color:var(--hud-text)}
+.qhd span{font:10px/1.2 var(--micro);letter-spacing:.06em;color:var(--hud-text2)}
+.qhd.clr{background:rgba(48,209,88,.08);box-shadow:inset 3px 0 0 var(--hud-green)}.qhd.clr b{color:var(--hud-green)}
+.qrow .ttl small.qs{font:700 9px/1 var(--micro);letter-spacing:.1em;color:var(--c)}
+.qrow .ttl small.qh{white-space:normal}
+.qrow div.tick i{box-shadow:inset 0 0 0 1.5px var(--hud-text3)}
+.qrow.done div.tick i{background:var(--c)}
+.qemh{color:var(--hud-red)}
+.qem{background:rgba(255,59,48,.07)}
+.qstk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.qstk div{background:var(--hud-s2);padding:7px 8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%)}
+.qstk label{display:block;font:9px/1 var(--micro);letter-spacing:.08em;color:var(--hud-text2)}
+.qstk b{display:block;margin-top:4px;font:700 20px/1 var(--hud-font);color:var(--hud-text)}
+.qstat{display:grid;gap:2px}
+.qstat div{display:grid;grid-template-columns:52px 26px minmax(0,1fr) auto;grid-template-areas:"k r bar v" "k r s s";column-gap:8px;row-gap:3px;align-items:center;padding:7px 0;border-top:1px solid var(--hud-hair)}
+.qstat div:first-child{border-top:0}
+.qstat b{grid-area:k;font:700 14px/1 var(--hud-font);letter-spacing:.1em;color:var(--hud-text)}
+.qstat em{grid-area:r;font:700 18px/1 var(--hud-font);font-style:normal;text-align:center;color:var(--hud-text2)}
+.qstat em.rD{color:#8fd16a}.qstat em.rC{color:var(--hud-cyan)}.qstat em.rB{color:#5b8cff}.qstat em.rA{color:#c77dff}.qstat em.rS{color:var(--hud-yellow);text-shadow:0 0 10px rgba(255,214,10,.5)}
+.qstat span{grid-area:v;font:12px/1 var(--micro);color:var(--hud-text2);font-variant-numeric:tabular-nums}
+.qstat i{grid-area:bar;display:block;height:5px;background:var(--hud-s2)}
+.qstat i u{display:block;height:100%;background:var(--hud-red)}
+.qstat small{grid-area:s;font:9px/1 var(--micro);letter-spacing:.06em;color:var(--hud-text3)}
 
 /* perf readout */
 #perf{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 66px);width:188px;z-index:6}
@@ -830,6 +864,7 @@ const MARKUP = `
     <div class="tsp" data-m="tour"></div>
     <button class="q" data-m="tour" data-tour="play" id="tourPlay" aria-label="Play the tour (P)" aria-pressed="false"><span><svg class="tic" id="tourPI" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></span></button>
     <button class="q" data-hud="tour" data-m="city" aria-label="Tour the city (T)"><span><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6z"/></svg></span></button>
+    <button class="q qst" data-hud="quest" aria-label="Quests (Q)"><span><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20.2 7.4v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M12 7.8v5.6M12 16.2v.6"/></svg></span><em id="qBadge"></em></button>
     <button class="q" data-hud="plan" aria-label="Plan the week (W)"><span><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16V20H4zM4 10h16M8.5 3v4.5M15.5 3v4.5M8 14h3M13 14h3M8 17h3"/></svg></span></button>
     <button class="q" data-hud="add" aria-label="Quick add"><span style="font-size:22px;font-weight:400">+</span></button>
     <button class="q" data-hud="sys" aria-label="System settings"><span><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span></button>
@@ -1001,6 +1036,10 @@ const MARKUP = `
           <section class="card" id="gProg" data-g="prog">
             <div class="kick">Progress<span class="mi" id="gpN"></span></div>
             <div id="gProgB"></div>
+          </section>
+          <section class="card" id="gQuest" data-g="quest">
+            <div class="kick">Daily quest<span class="mi" id="gqN"></span></div>
+            <div id="gQuestB"></div>
           </section>
           <section class="card" id="gSys" data-g="sys">
             <div class="kick">System<span class="mi" id="gsB"></span></div>
@@ -8000,6 +8039,7 @@ function hudInit() {
   hudEl.addEventListener('keydown', e => { if (!ADD || ADD.step !== 'cat' || e.metaKey || e.ctrlKey || e.altKey || !/^[1-4]$/.test(e.key)) return; const p = e.target.closest && e.target.closest('.pstep'), c = p && p.querySelectorAll('[data-ps="cat"]')[+e.key - 1]; if (c) { e.preventDefault(); c.click(); } });
   /* the top bar's own: quick add, progress, system */
   hudEl.addEventListener('click', e => {
+    const qt = e.target.closest && e.target.closest('[data-qtick]'); if (qt) { APP.questTick(qt.dataset.qtick); refreshQuest(); paintQuestPin(); return; }
     const b = e.target.closest && e.target.closest('[data-hud],[data-sact],[data-jst],[data-jdel],[data-hgo],[data-hstop],[data-gfx],[data-look],[data-tour]'); if (!b) return; const d = b.dataset;
     if (d.tour === 'end') { tourLeave(); return; }
     if (d.tour === 'play') { tourPlay(); return; }
@@ -8127,6 +8167,7 @@ function hudInit() {
       return; }
     if (e.key.toLowerCase() === 't' && S.mode === 'city' && !S.sheet) { e.stopPropagation(); e.preventDefault(); tourStart(); return; }
     if (e.key.toLowerCase() === 'w' && S.mode !== 'fly' && !S.sheet) { e.stopPropagation(); e.preventDefault(); planOpen(); return; }
+    if (e.key.toLowerCase() === 'q' && S.mode !== 'fly' && !S.sheet && !e.metaKey && !e.ctrlKey) { e.stopPropagation(); e.preventDefault(); openGlobal('quest'); return; }
     if (e.key === 'Escape' && S.mode === 'fly' && S.fly && S.fly.dir > 0) return goBack();
     if (S.mode !== 'room') return;
     if (e.key === 'Escape') { if (S.bare) bareSet(false); else if (S.sheet) closeSheet(); else goBack(); return; }
@@ -8790,7 +8831,7 @@ function tapHot(k) {
 /* The same state change as the Work page. The app shows the toast with Undo, then calls City.update. */
 function tapClock() { if (APP.clock().on) APP.act('clock-out'); else APP.clockIn(); }
 /* the sheet holds the room's cards, or one of the city's own (quick add, progress, system) on its own */
-const GCARD = { add: ['gAdd', 'Quick add', 'SYS.INPUT'], prog: ['gProg', 'Progress', 'SYS.RECORD'], sys: ['gSys', 'System', 'SYS.CONFIG'] };
+const GCARD = { add: ['gAdd', 'Quick add', 'SYS.INPUT'], prog: ['gProg', 'Progress', 'SYS.RECORD'], quest: ['gQuest', 'Quests', 'SYS.QUEST'], sys: ['gSys', 'System', 'SYS.CONFIG'] };
 let gOpen = null;
 function openGlobal(k) { if (!GCARD[k]) return; if (!S.sheet || gOpen !== k) APP.sfx('open'); gOpen = k; refreshGlobal(k); openSheet(GCARD[k][0]); if (k === 'add') { const i = $('#gAddI'); if (i) i.focus({ preventScroll: true }); } }   /* in the tap itself: an iPhone raises its keyboard only then */
 /* a room's sheet shows one card at a time; tabs switch between them */
@@ -8834,6 +8875,7 @@ function updateSel() {
 /* Everything the HUD says about his data comes through here, from the app's own functions. */
 function refreshHome() {
   HOME = APP.home();
+  paintQuestPin();
   setText('#brandLv', 'LV ' + HOME.lvl); setText('#lvL', 'LV ' + HOME.lvl); setText('#lAv', HOME.into + '/' + HOME.need + ' XP'); setText('#vD', String(HOME.into));
   setText('#eqv', HOME.sync);
   $('#lA').style.width = (pct01(HOME.into / HOME.need) * 100).toFixed(1) + '%'; setBar($('#bD'), pct01(HOME.into / HOME.need));
@@ -9105,8 +9147,28 @@ function refreshApt() {
 const KIND_C = { task: 'var(--hud-cyan)', shift: '#64d2ff', job: 'var(--hud-green)', school: 'var(--hud-green)', wo: '#ff9f0a', city: 'var(--hud-red)' };
 function quickPrev() { const i = $('#gAddI'), d = i && APP.quickSay(i.value); setHTML('#gAddP', d ? `<b>${d.title}</b><div class="pills" style="--k:${KIND_C[d.kind] || KIND_C.task}">${d.chips.map(c => `<span>${c}</span>`).join('')}</div>` : '<span>A task, a shift or an application. Dates like "tomorrow" or "fri", #work #gym #school #life, "every mon", "9-5 shift", a course code and "post thu".</span>'); }
 const sysOpen = new Set(['rem']); let syncArm = false, syncArmT = 0;
+/* p41 the quest window: the day's three (the session and the shakes tick themselves, a side quest is a tap), the
+   emergency once it's out, the streak, and the status: four stats ranked E to S */
+function questRow(x, em) {
+  const tap = !x.auto, lab = `${x.slot} / ${x.stat}${x.auto ? ' / TICKS ITSELF' : ''}`;
+  return `<div class="trow qrow${x.done ? ' done' : ''}${em ? ' qem' : ''}" style="--c:${em ? 'var(--hud-red)' : 'var(--hud-cyan)'}">${tap ? `<button class="tick" data-qtick="${x.k}" aria-pressed="${x.done}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}: ${x.name}"><i></i></button>` : '<div class="tick" aria-hidden="true"><i></i></div>'}<div class="ttl"><small class="qs">${lab}</small><b>${x.name}</b><small class="qh">${x.how}</small></div></div>`;
+}
+function refreshQuest() {
+  const Q = APP.quests(), all = Q.xp.daily * 3 + Q.xp.clear;
+  setText('#gqN', `${Q.n}/3 / STREAK ${Q.streak}`);
+  setHTML('#gQuestB', `<div class="qhd${Q.all ? ' clr' : ''}"><b>${Q.all ? 'CLEARED' : `${Q.n} OF 3`}</b><span>${Q.all ? `+${all} XP TODAY. THE STREAK HOLDS` : `ALL 3: +${all} XP AND THE STREAK`}</span></div>
+    <div class="qlist">${Q.list.map(x => questRow(x)).join('')}</div>
+    ${Q.em ? `<div class="gsec qemh">EMERGENCY QUEST / +${Q.em.xp} XP / TILL MIDNIGHT</div><div class="qlist">${questRow(Q.em, 1)}</div>` : ''}
+    <div class="qstk"><div><label>STREAK</label><b>${Q.streak}</b></div><div><label>BEST</label><b>${Q.best}</b></div><div><label>LEVEL</label><b>${Q.lvl}</b></div></div>
+    <div class="gsec">STATUS</div>
+    <div class="qstat">${Q.stats.map(x => `<div><b>${x.k}</b><em class="r${x.rank}">${x.rank}</em><span>${x.v}</span><i><u style="width:${x.need ? Math.round(x.into / x.need * 100) : 100}%"></u></i><small>${x.next ? `${x.need - x.into} TO ${x.next}` : 'MAX RANK'}</small></div>`).join('')}</div>`);
+}
+/* the pin: how many of the three are done, red while an emergency waits */
+function paintQuestPin() { try { const Q = APP.quests(), b = $('[data-hud=quest]'); if (!b) return; setText('#qBadge', Q.all ? 'OK' : `${Q.n}/3`); b.classList.toggle('em', !!(Q.em && !Q.em.done)); b.classList.toggle('clr', Q.all);
+  b.setAttribute('aria-label', `Quests: ${Q.n} of 3 done${Q.em && !Q.em.done ? ', an emergency quest is waiting' : ''} (Q)`); } catch (e) { APP.log(e); } }
 function refreshGlobal(k) {
   if (k === 'add') return quickPrev();
+  if (k === 'quest') return refreshQuest();
   if (k === 'prog') {
     const P = APP.progress(), v = P.need ? P.into / P.need : 0, got = P.trophies.filter(t => t.got).length;
     setText('#gpN', `LV ${P.lvl}`);
