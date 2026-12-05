@@ -281,6 +281,15 @@ async function modelApi(url, env) {
   });
 }
 
+// p42: the SoundCloud app shares on.soundcloud.com links; the player needs the real one. Opened here, only for that host.
+async function scLink(url) {
+  const u = url.searchParams.get('u') || '';
+  if (!/^https:\/\/on\.soundcloud\.com\/\w+$/.test(u)) return json({ error: 'not a share link' }, 400);
+  let to = u;
+  for (let i = 0; i < 4 && /^https:\/\/on\.soundcloud\.com\//.test(to); i++) { const r = await fetch(to, { redirect: 'manual' }); to = new URL(r.headers.get('location') || '', to).href; }
+  return json({ url: /^https:\/\/(m\.|www\.)?soundcloud\.com\//.test(to) ? to : '' });
+}
+
 // The city's sky: the weather where he lives, from Open-Meteo, cached ten minutes. The place is the secret SKY_AT
 // ("lat,lon", set in the dashboard so it stays out of the repo); without it, the visitor's rough place from Cloudflare.
 // The page works the sun out itself from the place and the clock.
@@ -370,6 +379,7 @@ export default {
     if (url.pathname === '/api/ski-feeds') return skiFeedsApi(ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(request, env, url);
     if (url.pathname === '/api/reminder' && request.method === 'POST') return reminderApi(request, env);
+    if (url.pathname === '/api/sc-link') return scLink(url);
     if (url.pathname === '/api/vapid') return json({ key: env.VAPID_PUBLIC || '' });
     return env.ASSETS.fetch(request);
   },

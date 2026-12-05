@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p41';
+export const BUILD = 'p42';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -3614,7 +3614,7 @@ function buildCityWorld() {
   deck(M, RAIL_CLOSED.concat([RAIL_CLOSED[0]]), 6.5, { c: 0x4a4656, every: 7, neon: PAL.cyan });
   bridge(M, R); harbour(M, R);
   shopFront(M, R);
-  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M);
+  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M); citySpeakers(M);
   /* downtown lots */
   const lots = (x0, x1, z0, z1, gen) => { let x = x0; while (x < x1 - 10) { const w = Math.min(x1 - x, R.range(26, 46)); let z = z0; const ww = (x1 - x - w < 16) ? x1 - x : w; while (z < z1 - 10) { const d0 = R.range(26, 48); const d = (z1 - z - d0 < 16) ? z1 - z : d0; gen(x + ww / 2, z + d / 2, ww - R.range(1, 4), d - R.range(1, 4)); z += d; } x += ww; } };
   const downtownH = (x, z) => { const r = Math.hypot(x, z + 170); return 54 + 240 * Math.exp(-r * r / (190 * 190)) * R.range(.5, 1.12); };
@@ -4235,6 +4235,28 @@ function pontoon(M, x, z, ry, R) {
     setPlain(M, 0x4a4852); M.box(6, 0, 22, 7, 3, 4.6, { topc: 0x2a2a30 }); M.set({ kind: K.PLAIN, c: hex(0xffd8a0), em: 240 }); M.box(6, 1.2, 24.32, 3.4, 1, .04, {}); M.set({ em: 0 });
   });
   const cs = Math.cos(ry), sn = Math.sin(ry); for (const [lx, lz] of [[-28, 28], [-28, 0], [0, 28], [14, 28]]) { const wx = x + lx * cs + lz * sn, wz = z - lx * sn + lz * cs; glow(wx, 14.6, wz, 0xffc880, 6.5); pool(wx, wz, 22, 0xffc880, .7); }
+}
+/* p42: a speaker cabinet, its front to local +z: a black box, the grille's frame, a woofer and a tweeter, a red power light.
+   s 1 is a bookshelf speaker (0.62 by 1.05 m); the city's are 1.5 on a road case */
+function speakerBox(M, x, y, z, ry, s = 1) {
+  M.at(x, y, z, ry, () => {
+    const w = .62 * s, h = 1.05 * s, d = .5 * s;
+    setPlain(M, 0x141318); M.box(0, 0, 0, w, h, d, {});
+    setPlain(M, 0x232129); M.box(0, h * .04, d / 2, w * .9, h * .92, .012 * s, {});
+    const cone = (cy, r) => M.at(0, cy, d / 2 + .012 * s, 0, () => { setPlain(M, 0x0a0a0d); M.cyl(0, 0, 0, r, r * .5, .045 * s, 14, { topc: 0x3c3a44 }); setPlain(M, 0x4a4852); M.cyl(0, .045 * s, 0, r * .16, r * .1, .02 * s, 8, {}); }, Math.PI / 2);
+    cone(h * .33, w * .36); cone(h * .76, w * .14);
+    M.set({ kind: K.PLAIN, c: hex(0xff3b3b), em: 255, layer: 0, a: 0 }); M.box(w * .34, h * .05, d / 2 + .014 * s, .028 * s, .028 * s, .01 * s, {}); M.set({ em: 0 });
+  });
+}
+/* the city's speakers, where people gather (the quay, the night market, under the expressway, the rooftop deck, the old market, the
+   village): [x, ground, z, facing]. The music is loudest by one (City.music's level) */
+const SPK = [[-51, 0, 290, 0], [43, 0, 290, 0], [-23.4, 0, 238.2, -Math.PI / 2], [20.4, 0, 238.2, Math.PI / 2], [-20, 0, -20, Math.PI / 2],
+  [-63, 48.1, 0, Math.PI / 2], [-63, 48.1, 9, Math.PI / 2], [212, 0, 64, Math.PI / 2], [308, 3.1, -690, 0]];
+function citySpeakers(M) {
+  for (const [x, y, z, ry] of SPK) M.at(x, y, z, ry, () => {
+    setPlain(M, 0x1c1b22); M.box(0, 0, 0, 1.05, .55, .8, {}); setPlain(M, 0x5a5e6a); for (const e of [-1, 1]) M.box(e * .5, .12, .41, .04, .3, .02, {});
+    speakerBox(M, 0, .55, 0, 0, 1.5);
+  });
 }
 /* p33: stalls along the sidewalk where the avenue meets the waterfront, food carts on the quay, strings of bulbs between */
 function nightStalls(M, R) {
@@ -5592,6 +5614,8 @@ function buildApartment(spot = figSpot()) {
     setPlain(M, 0x15151e); M.box(-3.5, .05, D - .03, 1.1, 2.5, .06, {}); setPlain(M, CEIL); M.box(-3.5, .06, D - .06, .96, 2.42, .03, {}); chrome(M, 0x6f7787); M.box(-3.1, .9, D - .08, .012, .7, .012, { c: 0x6f7787 }); piece();
     /* the media wall's dark back */
     setPlain(M, 0x0e0e16); M.box(-3.1, .55, -D + .015, 2.4, 1.8, .012, { id: M.nid() });
+    /* p42: the music's speakers, either side of the console */
+    for (const x of [-4.62, -1.58]) speakerBox(M, x, .05, -D + .3, 0, .95);
     /* WEEK: a lit grid hung from the ceiling in front of the glass, over the foot of the bed */
     { const x = W - .5, y = 2.45, z = 1.7; setPlain(M, 0x080c14); M.box(x + .045, y - .55, z, .06, 1.1, 1.36, { id: 214 }); plate(M, x, y, z, 1.3, 1.04, -Math.PI / 2, 'cal', 0, { kind: K.SIGN, em: 130, c: [1, 1, 1], seed: 0, id: 214 }); line(M, x - .004, y + .53, z, .012, .012, 1.34, ICE, 200); chrome(M, 0x6f7787); for (const dz of [-.5, .5]) M.box(x + .03, y + .55, z + dz, .012, H - y - .55, .012, { c: 0x6f7787 }); piece(); }
 
@@ -5886,6 +5910,8 @@ function buildGym() {
     /* plates leant on the wall by the rack, the chalk bowl on its stand */
     for (let i = 0; i < 4; i++) { const c = [0x15151a, 0xb4302a, 0x264fa8, 0x15151a][i]; pl(c); Z.at(2.4, .02 + .225 - i * .02, -D + .28 + i * .07, 0, () => Z.cyl(0, 0, 0, .225 - i * .02, .225 - i * .02, .05, 20, { c, bot: true }), Math.PI / 2 - .12); } piece();
     { pl(0x15161b); Z.cyl(2.6, .02, -.6, .05, .05, .85, 8, {}); pl(0xdcd8d0); Z.lathe(2.6, .87, -.6, [[.0, 0], [.16, .02], [.2, .12], [.19, .13], [0, .1]], 14, { c: 0xdcd8d0 }); piece(); }
+    /* p42: the music's speaker, high on the back wall on a bracket */
+    { steel(Z, 0x26272e); Z.box(3.3, H - 1.32, -D + .12, .08, .08, .3, {}); speakerBox(Z, 3.3, H - 1.3, -D + .34, 0, .8); piece(); }
     /* posters and the rules */
     plate(Z, -W + .02, 2.4, -.6, .8, 1.16, Math.PI / 2, 'pA'); plate(Z, 2.9, 2.0, D - .02, .66, .9, Math.PI, 'pB'); plate(Z, -3.2, 2.4, -D + .02, 1.1, .55, 0, 'pC', 0, { kind: K.SIGN, em: 90, seed: 0 }); piece(); piece();
     /* a pull-up bar across the left beam, battle rope coiled under it */
@@ -7517,6 +7543,7 @@ const ROOM_REST = () => room.def.rest(CAM.aspect);
 /* Everything that differs between rooms. A room looks toward +X with its window on that wall: the gobo, the head shift and the window rectangle all rely on it. */
 const ROOM_DEF = {
   shop: {
+    music: .8,   // p42: the radio on the shelf
     box: SHOP, name: 'SHOP', build: buildRoom, panel: '#roomBox', sheet: ['Work', 'PAGE.01/04'], shadow: [134, 22], doorAt: [SHOP.x + SHOP.w / 2, SHOP.z + 1.6],
     amb: [[.3, .25, .34], [.2, .11, .2], [.05, .05, .09], [.3, .72, .85]],
     mirror: [SHOP.x + 3.55, 1.1, SHOP.z + SHOP.d / 2 - .26],
@@ -7533,6 +7560,7 @@ const ROOM_DEF = {
     },
   },
   apartment: {
+    music: 1,
     box: APT, name: 'APARTMENT', build: buildApartment, panel: '#aptBox', sheet: ['Plan', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshApt,
     /* inside a solid block: the flight sees it through a window-shaped hole in the city's depth */
     hole: true,
@@ -7588,6 +7616,7 @@ const ROOM_DEF = {
     },
   },
   gym: {
+    music: 1,
     box: GR, name: 'GYM', build: buildGym, panel: '#gymBox', sheet: ['Train', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshGym,
     /* inside the warehouse: the flight sees it through a door-shaped hole in the city's depth */
     hole: true,
@@ -7606,6 +7635,7 @@ const ROOM_DEF = {
     },
   },
   chalet: {
+    music: .8,   // the radio on the counter
     box: CR, name: 'CHALET', build: buildChalet, panel: '#chBox', sheet: ['Ski', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshChalet,
     /* inside the chalet: the flight sees it through its glass end, a hole in the city's depth */
     hole: true,
@@ -7626,6 +7656,7 @@ const ROOM_DEF = {
     },
   },
   castle: {
+    music: .35,   // school: just the city through the window
     box: CS, name: 'CASTLE', build: buildCastle, panel: '#scBox', sheet: ['School', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshCastle,
     /* the study hall in the castle's east end: the flight sees it through its big window, a hole in the city's depth */
     hole: true,
@@ -9192,6 +9223,8 @@ function refreshGlobal(k) {
         <p>Keep reminding until it is done:</p><div class="seg2" style="margin-top:6px">${[[0, 'OFF'], [120, 'EVERY 2H'], [240, 'EVERY 4H']].map(([m, l]) => `<button class="rbtn${on(X.nag, m)}" data-sact="set-nag" data-v="${m}" aria-pressed="${X.nag === m}">${l}</button>`).join('')}</div></details>
       <details class="sgp" data-sg="sound"${sysOpen.has('sound') ? ' open' : ''}><summary>SOUND</summary><div class="seg2">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.sound ? '1' : '0', v)}" data-sact="set-sound" data-v="${v}" aria-pressed="${(X.sound ? '1' : '0') === v}">${l}</button>`).join('')}</div><p>This device only. An iPhone's silent switch mutes it.</p>
         <p style="margin-top:12px">Ambience: quiet background for each place, shaped by the weather where you are.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.amb, v)}" data-sact="set-amb" data-v="${v}" aria-pressed="${X.amb === v}">${l}</button>`).join('')}</div><p>${!X.sound ? 'Plays once Sound is on.' : X.amb !== 'off' && X.perf === 'saver' ? 'Paused while Performance is on Saver.' : 'Dips under every sound and stops when you leave the app.'}</p>
+        <p style="margin-top:12px">Music: your SoundCloud playlist, shuffled, from the city's speakers. Louder when you're near one.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.music, v)}" data-sact="set-music" data-v="${v}" aria-pressed="${X.music === v}">${l}</button>`).join('')}${X.music !== 'off' && X.musN > 1 ? '<button class="rbtn ol" data-sact="music-skip">SKIP</button>' : ''}</div><p id="gMusNow">${X.musSay}</p>
+        <div class="sgg" style="margin-top:6px"><label class="w">SOUNDCLOUD PLAYLIST LINK<input class="hin" type="url" inputmode="url" data-set="scUrl" value="${X.musUrl}" placeholder="PASTE THE LINK" autocomplete="off" spellcheck="false" autocapitalize="none"></label></div>
         <p style="margin-top:12px">Mira's voice: she speaks Japanese, the English is on screen.</p><div class="seg2" style="margin-top:6px">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.mvoice ? '1' : '0', v)}" data-sact="set-mvoice" data-v="${v}" aria-pressed="${(X.mvoice ? '1' : '0') === v}">${l}</button>`).join('')}</div>
         <p style="margin-top:12px">Mira's calls: she rings wherever you are in the app. Reminders, clocking out, hours for Len, the check-in, school, the gym and Sunday's plan.</p><div class="seg2" style="margin-top:6px">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.mcalls ? '1' : '0', v)}" data-sact="set-mcalls" data-v="${v}" aria-pressed="${(X.mcalls ? '1' : '0') === v}">${l}</button>`).join('')}</div>
         ${X.own ? `<p style="margin-top:12px">Ring: ${X.own.has ? `your sound, ${X.own.name} (${X.own.secs} s)${X.own.kept ? '' : ', until you reload'}.` : 'the built-in ring. You can use a sound of your own: it stays on this device and is never uploaded.'} It rings when a decision is waiting.</p><div class="seg2" style="margin-top:6px"><input class="vh" id="gRingF" type="file" accept="audio/*,video/*,.mov,.m4a,.mp3,.wav"><label class="rbtn ol" for="gRingF">${X.own.has ? 'CHANGE' : 'USE MY OWN'}</label><button class="rbtn ol" data-sact="ring-test">PLAY</button><button class="rbtn ol" data-sact="ring-stop">STOP</button>${X.own.has ? '<button class="rbtn ol" data-sact="ring-clear">REMOVE</button>' : ''}</div>` : ''}</details>
@@ -9634,6 +9667,14 @@ function rig() {
     stats() { return { id: room.id, day: room.day, spot: room.spot, pose: FIG ? FIG.i : null, poses: FIG ? FIG.nS : 0, closeN: FIG ? FIG.keys.length - FIG.nS : 0, lv: room.lv || 0, close: S.close, closeK: S.closeK, spin: Math.round(S.spin * 1e3) / 1e3, spinGoal: Math.round(S.spinGoal * 1e3) / 1e3, herQ: FIG ? FIG.root.quaternion.toArray().map(x => Math.round(x * 1e3) / 1e3) : null, pieces: room.pieces, roomTris: room.tris, clutterTris: room.clutterTris, glow: GLOW.length, worldTris: city.world.geometry.attributes.position.count / 3, farTris: city.far.geometry.attributes.position.count / 3 }; },
   };
 }
+/* p42: how loud the music is where the camera is: by the nearest of the city's speakers (full within 20 m, down to a
+   faint 12% past 220 m), the room's own in a room, a blend on the way in or out. Told to the app five times a second */
+function musicAt() {
+  const p = CAM.position; let d = Infinity; for (const k of SPK) d = Math.min(d, Math.hypot(p.x - k[0], p.y - k[1] - 2, p.z - k[2]));
+  const c = .12 + .88 * Math.max(0, Math.min(1, (220 - d) / 200)), r = room && room.def && room.def.music != null ? room.def.music : 1;
+  return S.mode === 'room' ? r : S.mode === 'fly' ? lerp(c, r, S.flyK || 0) : c;
+}
+setInterval(() => { if (ready && APP.musSpk) APP.musSpk(musicAt()); }, 200);
 window.City = {
   update,
   /* p29: her calls ring here (index.html leaves its evening nudge and reminder chime to them) */
@@ -9642,6 +9683,8 @@ window.City = {
      her voice was stopped (mvStop), so its words go too */
   caption: (say, o = {}) => { if (!ready || !say) return false; capLine({ id: o.id, say }, 'r', o.voiced); return true; },
   hush: was => capHush(was),
+  /* p42: the music changed: the System card's line follows (and the link, once tidied) */
+  music: () => { if (!ready) return; const e = $('#gMusNow'); if (e) e.textContent = APP.musSay(); const i = $('#gSysB [data-set=scUrl]'); if (i && ROOT.activeElement !== i) { const u = APP.sys().musUrl; if (i.value !== u) i.value = u; } },
   /* Ctrl K and / open the HUD's quick add, from the city or any room */
   quickAdd: () => { if (S.mode === 'fly') return; openGlobal('add'); },
   go: (id, card) => { if (S.mode === 'fly' || !ROOM_DEF[id]) return; if (S.close) closeReset(); if (S.sheet) closeSheet(true); goPlace(id, card); },
