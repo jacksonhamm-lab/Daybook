@@ -271,6 +271,13 @@ async function modelApi(url, env) {
     if (!clip) return new Response('Not found', { status: 404 });
     return new Response(clip, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=2592000, immutable', 'x-content-type-options': 'nosniff' } });
   }
+  // p42: his music, songs he adds himself: KV key music:<id>.m4a, sent as they are (the list is /api/music)
+  const mu = name.match(/^music\/([a-z0-9-]+)\.m4a$/);
+  if (mu) {
+    const song = await env.SYNC.get(`music:${mu[1]}.m4a`, 'arrayBuffer');
+    if (!song) return new Response('Not found', { status: 404 });
+    return new Response(song, { headers: { 'content-type': 'audio/mp4', 'cache-control': 'private, max-age=2592000, immutable', 'x-content-type-options': 'nosniff' } });
+  }
   // the .vrm models, and anims.json: Dex's Mixamo clips (also private: the licence doesn't allow sharing them raw)
   if (!/^([a-z]+\.(vrm|glb)|anims\.json)$/.test(name)) return new Response('Not found', { status: 404 });
   const body = await env.SYNC.get('model:' + name, 'arrayBuffer');
@@ -281,13 +288,11 @@ async function modelApi(url, env) {
   });
 }
 
-// p42: the SoundCloud app shares on.soundcloud.com links; the player needs the real one. Opened here, only for that host.
-async function scLink(url) {
-  const u = url.searchParams.get('u') || '';
-  if (!/^https:\/\/on\.soundcloud\.com\/\w+$/.test(u)) return json({ error: 'not a share link' }, 400);
-  let to = u;
-  for (let i = 0; i < 4 && /^https:\/\/on\.soundcloud\.com\//.test(to); i++) { const r = await fetch(to, { redirect: 'manual' }); to = new URL(r.headers.get('location') || '', to).href; }
-  return json({ url: /^https:\/\/(m\.|www\.)?soundcloud\.com\//.test(to) ? to : '' });
+// p42: the music list (id, title, artist, measured LUFS), KV key music:list, read fresh so a new song needs no new build.
+// Upload: npx wrangler kv key put --binding SYNC --remote "music:m1.m4a" --path m1.m4a, then the list as music:list
+async function musicList(env) {
+  let j = await env.SYNC.get('music:list'); try { JSON.parse(j); } catch (e) { j = null; }
+  return new Response(j || '{"tracks":[]}', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
 // The city's sky: the weather where he lives, from Open-Meteo, cached ten minutes. The place is the secret SKY_AT
@@ -379,7 +384,7 @@ export default {
     if (url.pathname === '/api/ski-feeds') return skiFeedsApi(ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(request, env, url);
     if (url.pathname === '/api/reminder' && request.method === 'POST') return reminderApi(request, env);
-    if (url.pathname === '/api/sc-link') return scLink(url);
+    if (url.pathname === '/api/music') return musicList(env);
     if (url.pathname === '/api/vapid') return json({ key: env.VAPID_PUBLIC || '' });
     return env.ASSETS.fetch(request);
   },

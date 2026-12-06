@@ -815,6 +815,127 @@ return { PLACES, WX, LEVEL, A, CAL, keyOf, start, stop, setLevel, setWeather, se
 })();
 /* === end ambience === */
 
+/* === music === */
+// p42: his own tracks, playing through the city. Each one comes from the Worker (KV, behind Access; never in the repo),
+// is decoded, plays once with short fades, then a few seconds of quiet and the next, shuffled. It runs on the cue engine's
+// audio clock but goes around its -14 dBFS ceiling (a finished song peaks near 0 dBFS), at one loudness per level (LOW
+// -24 LUFS, MEDIUM -19) from each track's measured LUFS. It dips 6 dB under every cue and 10 dB while Mira speaks or a
+// ring plays, keeps the engine awake while it plays, and stops when the page is hidden or sound is off; it picks up
+// where it was when he comes back. Only the track playing is held decoded.
+// p43: it sounds like a speaker somewhere, not a player. After the level: the speaker gain, a low cut, a mid push for a PA's
+// horn, two lowpasses (24 dB a octave: far off, only the thud carries), a mono fold for a single cabinet, a left/right pan,
+// then dry plus two echoes, the street's (2.4 s, slaps off the buildings) and a room's (half a second). The city tells it
+// where the camera is ten times a second (place()); every change glides.
+const MusicSound = (() => {
+const NS = NeonSound, db = d => Math.pow(10, d / 20);
+const LEVEL = { low: -24, medium: -19 }, GAP = 4, FIN = 1.5, FOUT = 3, RESUME = .6;
+const M = { list: [], level: 'low', on: false, ctx: null, out: null, duck: null, cur: null, buf: null, src: null, sg: null, t0: 0, pos: 0, gen: 0,
+  loading: false, next: 0, bag: [], bad: new Set(), seen: 0, dipTo: 0, dw: 1, timer: 0, onchange: null,
+  place: { g: 1, lp: 16000, pan: 0, mono: 0, street: 0, room: .2, honk: 0 }, N: null };
+let last = ''; try { last = localStorage.getItem('daybook_mlast') || ''; } catch (e) {}
+const G = (c, v) => { const g = c.createGain(); g.gain.value = v; return g; };
+const changed = () => { try { if (M.onchange) M.onchange(); } catch (e) {} };
+const track = id => M.list.find(t => t.id === id);
+const gainOf = t => db((LEVEL[M.level] ?? LEVEL.low) - (Number.isFinite(+(t && t.lufs)) ? +t.lufs : -14));
+// an echo: decaying noise that darkens as it fades, a few early slaps first; scaled so a send of 1 is as loud as the dry
+function echo(c, sec, pre, slaps) {
+  const sr = c.sampleRate, n = Math.floor(sr * sec), b = c.createBuffer(2, n, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch); let y = 0, e = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr, k = .85 - .77 * (t / sec); y += k * ((Math.random() * 2 - 1) - y); d[i] = t < pre ? 0 : y * Math.exp(-6.9 * t / sec); }
+    for (const [at, a] of slaps) { const i = Math.floor((at + ch * .0037) * sr); if (i < n) d[i] += (Math.random() < .5 ? -a : a) * 4; }
+    for (let i = 0; i < n; i++) e += d[i] * d[i]; const k = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) d[i] *= k;
+  }
+  const v = c.createConvolver(); v.normalize = false; v.buffer = b; return v;
+}
+function ensureBus(c) {
+  if (M.ctx === c && M.out) return; M.ctx = c; M.duck = G(c, 1); M.out = G(c, 0); M.dw = 1;
+  const F = (type, f, q, gain = 0) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; x.gain.value = gain; return x; };
+  const N = M.N = { spk: G(c, 1), hp: F('highpass', 55, .7), honk: F('peaking', 2200, .9), lp1: F('lowpass', 16000, .6), lp2: F('lowpass', 16000, .6), st: G(c, 1), mono: G(c, 0),
+    pan: c.createStereoPanner(), dry: G(c, 1), sS: G(c, 0), sR: G(c, 0), cS: echo(c, 2.4, .022, [[.043, .5], [.081, .36], [.127, .28], [.19, .2], [.268, .14]]), cR: echo(c, .5, .003, [[.006, .45], [.011, .35], [.019, .25]]),
+    lim: c.createDynamicsCompressor() };
+  N.mono.channelCount = 1; N.mono.channelCountMode = 'explicit'; N.mono.channelInterpretation = 'speakers';   // a single cabinet: one channel
+  const L = N.lim; L.threshold.value = -6; L.knee.value = 0; L.ratio.value = 20; L.attack.value = .003; L.release.value = .25;
+  M.out.connect(N.spk); N.spk.connect(N.hp); N.hp.connect(N.honk); N.honk.connect(N.lp1); N.lp1.connect(N.lp2);
+  N.lp2.connect(N.st); N.lp2.connect(N.mono); N.st.connect(N.pan); N.mono.connect(N.pan); N.pan.connect(N.dry); N.dry.connect(M.duck);
+  N.lp2.connect(N.sS); N.sS.connect(N.cS); N.cS.connect(M.duck); N.lp2.connect(N.sR); N.sR.connect(N.cR); N.cR.connect(M.duck);
+  M.duck.connect(L); L.connect(c.destination); apply(false);
+}
+// where he is, as the speaker hears it: g 0..1, lp the muffle (Hz), pan -1..1, mono 0..1, street and room the echo sends, honk dB
+function apply(glide) {
+  const N = M.N, c = M.ctx, p = M.place; if (!N || !c) return; const t = c.currentTime;
+  const T = (a, v) => { if (!Number.isFinite(v)) return; a.cancelScheduledValues(t); if (glide) a.setTargetAtTime(v, t, .12); else a.setValueAtTime(v, t); };
+  T(N.spk.gain, p.g); T(N.lp1.frequency, p.lp); T(N.lp2.frequency, Math.min(20000, p.lp * 1.15)); T(N.pan.pan, p.pan); T(N.honk.gain, p.honk);
+  T(N.mono.gain, p.mono); T(N.st.gain, 1 - p.mono); T(N.dry.gain, 1 - .6 * p.street); T(N.sS.gain, p.street); T(N.sR.gain, p.room);
+}
+function place(p) {
+  const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d, q = M.place;
+  M.place = { g: n(p.g, 0, 1, q.g), lp: n(p.lp, 120, 20000, q.lp), pan: n(p.pan, -1, 1, q.pan), mono: n(p.mono, 0, 1, q.mono), street: n(p.street, 0, 1, q.street), room: n(p.room, 0, 1, q.room), honk: n(p.honk, -6, 8, q.honk) };
+  apply(true);
+}
+function setList(list) {
+  const ok = (list || []).filter(t => t && /^[a-z0-9-]+$/.test(t.id)).map(t => ({ id: t.id, title: String(t.title || ''), artist: String(t.artist || ''), lufs: +t.lufs }));
+  if (JSON.stringify(ok) === JSON.stringify(M.list)) return; M.list = ok; M.bag = M.bag.filter(id => track(id));
+  if (M.cur && !track(M.cur)) { halt(); M.cur = null; M.buf = null; M.pos = 0; }
+  changed();
+}
+function pick() {
+  const ids = M.list.map(t => t.id).filter(id => !M.bad.has(id)); if (!ids.length) return null;
+  if (!M.bag.length) { const b = ids.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (b.length > 1 && b[0] === (M.cur || last)) b.push(b.shift()); M.bag = b; }
+  return M.bag.shift();
+}
+function load(id) {
+  const c = NS.S.ctx, gen = ++M.gen; M.loading = true; M.cur = id; M.buf = null; M.pos = 0; changed();
+  fetch(`models/music/${id}.m4a`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => c.decodeAudioData(b)).then(b => {
+    if (gen !== M.gen) return; M.loading = false; M.buf = b; last = id; try { localStorage.setItem('daybook_mlast', id); } catch (e) {}
+    if (M.on && NS.S.ctx === c && c.state === 'running' && !document.hidden) play(0);
+  }).catch(() => { if (gen !== M.gen) return; M.loading = false; M.bad.add(id); M.cur = null; M.next = performance.now() + 1000; changed(); });
+}
+function play(pos) {
+  const c = NS.S.ctx, b = M.buf; if (!c || !b) return; ensureBus(c);
+  const t = c.currentTime + .05, left = b.duration - pos, fin = pos ? RESUME : FIN, end = t + left, src = c.createBufferSource(), sg = G(c, 0);
+  src.buffer = b; src.connect(sg); sg.connect(M.out);
+  const lv = M.out.gain; lv.cancelScheduledValues(t); lv.setValueAtTime(gainOf(track(M.cur)), t);
+  sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1, t + Math.min(fin, left / 2)); const fo = Math.max(t + Math.min(fin, left / 2), end - FOUT);
+  sg.gain.setValueAtTime(1, fo); sg.gain.linearRampToValueAtTime(0, end);
+  src.onended = () => { try { src.disconnect(); sg.disconnect(); } catch (e) {} if (M.src !== src) return; M.src = null; M.sg = null; M.buf = null; M.pos = 0; NS.hold('music', false); M.next = performance.now() + GAP * 1000; tickStop(); changed(); };
+  src.start(t, pos); M.src = src; M.sg = sg; M.t0 = t - pos; M.seen = NS.S.started || 0; NS.hold('music', true);
+  clearInterval(M.timer); M.timer = setInterval(tick, 120); changed();
+}
+function tickStop() { clearInterval(M.timer); M.timer = 0; }
+// the dip: deep while she speaks or a ring plays, 6 dB for a moment under any other cue
+function tick() {
+  const c = M.ctx; if (!c || !M.src) return tickStop(); const t = c.currentTime, d = M.duck.gain, n = NS.S.started || 0;
+  if (n !== M.seen) { M.seen = n; M.dipTo = t + .6; }
+  const deep = NS.S.holds.mira || NS.S.voices.some(v => v.nm === 'neon|ring' && v.end > t) || (window.OwnRing && OwnRing.playing());
+  const want = deep ? db(-10) : t < M.dipTo ? db(-6) : 1;
+  if (want !== M.dw) { M.dw = want; d.cancelScheduledValues(t); d.setTargetAtTime(want, t, want < 1 ? .03 : .25); }
+}
+// stop what plays, keeping the place in the track
+function halt(fade = .15) {
+  const s = M.src, c = M.ctx; if (!s) return; M.src = null; tickStop(); NS.hold('music', false);
+  if (c && c.state !== 'closed') { const t = c.currentTime; M.pos = Math.max(0, Math.min(t - M.t0, (M.buf ? M.buf.duration : 0))); try { M.sg.gain.cancelScheduledValues(t); M.sg.gain.setValueAtTime(M.sg.gain.value, t); M.sg.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + .05); } catch (e) {} }
+  M.sg = null;
+}
+// the driver asks about once a second: should music be playing now
+function want(on) {
+  M.on = !!on; const c = NS.S.ctx;
+  if (M.src && M.ctx !== c) { M.src = null; M.sg = null; tickStop(); NS.hold('music', false); }   // the engine made a new context
+  if (!on || !c || c.state !== 'running' || document.hidden) { if (M.src) { halt(); changed(); } return; }
+  if (M.src || M.loading || !M.list.length || performance.now() < M.next) return;
+  if (M.cur && M.buf && M.pos < M.buf.duration - FOUT) return play(M.pos);
+  const id = pick(); if (id) load(id);
+}
+function skip() { halt(.3); M.buf = null; M.pos = 0; M.next = 0; M.gen++; M.loading = false; const c = NS.S.ctx; if (M.on && c && c.state === 'running') { const id = pick(); if (id) load(id); } else { M.cur = null; changed(); } }
+function stop() { halt(.2); M.gen++; M.loading = false; M.buf = null; M.pos = 0; M.cur = null; changed(); }
+function setLevel(l) { M.level = LEVEL[l] ? l : 'low'; const c = M.ctx; if (c && M.out && M.cur) { const t = c.currentTime, g = M.out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(gainOf(track(M.cur)), t + 1); } }
+function now() { const t = M.cur && track(M.cur); return { n: M.list.length, id: M.cur, title: t ? t.title : '', artist: t ? t.artist : '', playing: !!M.src, loading: M.loading }; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && M.src) { halt(.1); changed(); } });
+addEventListener('pagehide', () => halt(0));
+return { M, LEVEL, setList, want, skip, stop, setLevel, now, place };
+})();
+/* === end music === */
+
 /* === own ring === */
 // His own sound for the ring: any audio or video file he picks in System. The bytes stay in this browser (IndexedDB
 // 'arcadia_own'), outside sync and backups, and are never uploaded; the app ships no such sound. Decoded only to play,
@@ -879,4 +1000,4 @@ return { O, load, pick, clear, play, stop, playing, busy };
 /* === end own ring === */
 
 // top-level consts in a classic script are not window properties; the app reads these through window
-Object.assign(window, { NeonSound, AmbSound, OwnRing });
+Object.assign(window, { NeonSound, AmbSound, OwnRing, MusicSound });

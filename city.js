@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p42';
+export const BUILD = 'p43';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -7543,7 +7543,7 @@ const ROOM_REST = () => room.def.rest(CAM.aspect);
 /* Everything that differs between rooms. A room looks toward +X with its window on that wall: the gobo, the head shift and the window rectangle all rely on it. */
 const ROOM_DEF = {
   shop: {
-    music: .8,   // p42: the radio on the shelf
+    music: { g: .8, lp: 6500, mono: 1, room: .35, honk: 4 },   // p42: the radio on the shelf
     box: SHOP, name: 'SHOP', build: buildRoom, panel: '#roomBox', sheet: ['Work', 'PAGE.01/04'], shadow: [134, 22], doorAt: [SHOP.x + SHOP.w / 2, SHOP.z + 1.6],
     amb: [[.3, .25, .34], [.2, .11, .2], [.05, .05, .09], [.3, .72, .85]],
     mirror: [SHOP.x + 3.55, 1.1, SHOP.z + SHOP.d / 2 - .26],
@@ -7560,7 +7560,7 @@ const ROOM_DEF = {
     },
   },
   apartment: {
-    music: 1,
+    music: { g: 1, lp: 16000, mono: 0, room: .22, honk: 0, at: [[-4.62, .55, -3.7], [-1.58, .55, -3.7]] },   // p43: the pair by the console
     box: APT, name: 'APARTMENT', build: buildApartment, panel: '#aptBox', sheet: ['Plan', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshApt,
     /* inside a solid block: the flight sees it through a window-shaped hole in the city's depth */
     hole: true,
@@ -7616,7 +7616,7 @@ const ROOM_DEF = {
     },
   },
   gym: {
-    music: 1,
+    music: { g: 1, lp: 12000, mono: 1, room: .45, honk: 1.5, at: [[3.3, 4.1, -4.4]] },   // up on the back wall, a bare room
     box: GR, name: 'GYM', build: buildGym, panel: '#gymBox', sheet: ['Train', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshGym,
     /* inside the warehouse: the flight sees it through a door-shaped hole in the city's depth */
     hole: true,
@@ -7635,7 +7635,7 @@ const ROOM_DEF = {
     },
   },
   chalet: {
-    music: .8,   // the radio on the counter
+    music: { g: .8, lp: 6500, mono: 1, room: .3, honk: 4 },   // the radio on the counter
     box: CR, name: 'CHALET', build: buildChalet, panel: '#chBox', sheet: ['Ski', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshChalet,
     /* inside the chalet: the flight sees it through its glass end, a hole in the city's depth */
     hole: true,
@@ -7656,7 +7656,7 @@ const ROOM_DEF = {
     },
   },
   castle: {
-    music: .35,   // school: just the city through the window
+    music: { g: .35, lp: 700, mono: 1, street: .35, room: .1, honk: 0, at: [[30, 1, 0]] },   // school: the city through the window
     box: CS, name: 'CASTLE', build: buildCastle, panel: '#scBox', sheet: ['School', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshCastle,
     /* the study hall in the castle's east end: the flight sees it through its big window, a hole in the city's depth */
     hole: true,
@@ -9223,8 +9223,7 @@ function refreshGlobal(k) {
         <p>Keep reminding until it is done:</p><div class="seg2" style="margin-top:6px">${[[0, 'OFF'], [120, 'EVERY 2H'], [240, 'EVERY 4H']].map(([m, l]) => `<button class="rbtn${on(X.nag, m)}" data-sact="set-nag" data-v="${m}" aria-pressed="${X.nag === m}">${l}</button>`).join('')}</div></details>
       <details class="sgp" data-sg="sound"${sysOpen.has('sound') ? ' open' : ''}><summary>SOUND</summary><div class="seg2">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.sound ? '1' : '0', v)}" data-sact="set-sound" data-v="${v}" aria-pressed="${(X.sound ? '1' : '0') === v}">${l}</button>`).join('')}</div><p>This device only. An iPhone's silent switch mutes it.</p>
         <p style="margin-top:12px">Ambience: quiet background for each place, shaped by the weather where you are.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.amb, v)}" data-sact="set-amb" data-v="${v}" aria-pressed="${X.amb === v}">${l}</button>`).join('')}</div><p>${!X.sound ? 'Plays once Sound is on.' : X.amb !== 'off' && X.perf === 'saver' ? 'Paused while Performance is on Saver.' : 'Dips under every sound and stops when you leave the app.'}</p>
-        <p style="margin-top:12px">Music: your SoundCloud playlist, shuffled, from the city's speakers. Louder when you're near one.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.music, v)}" data-sact="set-music" data-v="${v}" aria-pressed="${X.music === v}">${l}</button>`).join('')}${X.music !== 'off' && X.musN > 1 ? '<button class="rbtn ol" data-sact="music-skip">SKIP</button>' : ''}</div><p id="gMusNow">${X.musSay}</p>
-        <div class="sgg" style="margin-top:6px"><label class="w">SOUNDCLOUD PLAYLIST LINK<input class="hin" type="url" inputmode="url" data-set="scUrl" value="${X.musUrl}" placeholder="PASTE THE LINK" autocomplete="off" spellcheck="false" autocapitalize="none"></label></div>
+        <p style="margin-top:12px">Music: your songs on the city's speakers. Muffled far off, clear up close.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.music, v)}" data-sact="set-music" data-v="${v}" aria-pressed="${X.music === v}">${l}</button>`).join('')}${X.music !== 'off' && X.musN > 1 ? '<button class="rbtn ol" data-sact="music-skip">SKIP</button>' : ''}</div><p id="gMusNow">${X.musSay}</p>
         <p style="margin-top:12px">Mira's voice: she speaks Japanese, the English is on screen.</p><div class="seg2" style="margin-top:6px">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.mvoice ? '1' : '0', v)}" data-sact="set-mvoice" data-v="${v}" aria-pressed="${(X.mvoice ? '1' : '0') === v}">${l}</button>`).join('')}</div>
         <p style="margin-top:12px">Mira's calls: she rings wherever you are in the app. Reminders, clocking out, hours for Len, the check-in, school, the gym and Sunday's plan.</p><div class="seg2" style="margin-top:6px">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.mcalls ? '1' : '0', v)}" data-sact="set-mcalls" data-v="${v}" aria-pressed="${(X.mcalls ? '1' : '0') === v}">${l}</button>`).join('')}</div>
         ${X.own ? `<p style="margin-top:12px">Ring: ${X.own.has ? `your sound, ${X.own.name} (${X.own.secs} s)${X.own.kept ? '' : ', until you reload'}.` : 'the built-in ring. You can use a sound of your own: it stays on this device and is never uploaded.'} It rings when a decision is waiting.</p><div class="seg2" style="margin-top:6px"><input class="vh" id="gRingF" type="file" accept="audio/*,video/*,.mov,.m4a,.mp3,.wav"><label class="rbtn ol" for="gRingF">${X.own.has ? 'CHANGE' : 'USE MY OWN'}</label><button class="rbtn ol" data-sact="ring-test">PLAY</button><button class="rbtn ol" data-sact="ring-stop">STOP</button>${X.own.has ? '<button class="rbtn ol" data-sact="ring-clear">REMOVE</button>' : ''}</div>` : ''}</details>
@@ -9667,14 +9666,33 @@ function rig() {
     stats() { return { id: room.id, day: room.day, spot: room.spot, pose: FIG ? FIG.i : null, poses: FIG ? FIG.nS : 0, closeN: FIG ? FIG.keys.length - FIG.nS : 0, lv: room.lv || 0, close: S.close, closeK: S.closeK, spin: Math.round(S.spin * 1e3) / 1e3, spinGoal: Math.round(S.spinGoal * 1e3) / 1e3, herQ: FIG ? FIG.root.quaternion.toArray().map(x => Math.round(x * 1e3) / 1e3) : null, pieces: room.pieces, roomTris: room.tris, clutterTris: room.clutterTris, glow: GLOW.length, worldTris: city.world.geometry.attributes.position.count / 3, farTris: city.far.geometry.attributes.position.count / 3 }; },
   };
 }
-/* p42: how loud the music is where the camera is: by the nearest of the city's speakers (full within 20 m, down to a
-   faint 12% past 220 m), the room's own in a room, a blend on the way in or out. Told to the app five times a second */
-function musicAt() {
-  const p = CAM.position; let d = Infinity; for (const k of SPK) d = Math.min(d, Math.hypot(p.x - k[0], p.y - k[1] - 2, p.z - k[2]));
-  const c = .12 + .88 * Math.max(0, Math.min(1, (220 - d) / 200)), r = room && room.def && room.def.music != null ? room.def.music : 1;
-  return S.mode === 'room' ? r : S.mode === 'fly' ? lerp(c, r, S.flyK || 0) : c;
+/* p42: where the camera is, as the music hears it. p43: not just how loud. In the city, the nearest speaker: full within
+   20 m, a faint 12% past 220 m, and the further off the more muffled (only the thud carries), the more street echo, the
+   less clearly left or right; a speaker behind him is a little duller. In a room, the room's own speaker (ROOM_DEF music),
+   from where it stands. A blend on the way in or out. Told to the app ten times a second */
+const MUS_R = new THREE.Vector3(), MUS_F = new THREE.Vector3(), MUS_D = new THREE.Vector3();
+function musEar(pts) {
+  const p = CAM.position; CAM.updateMatrixWorld(); MUS_R.setFromMatrixColumn(CAM.matrixWorld, 0).normalize(); CAM.getWorldDirection(MUS_F);
+  let pan = 0, front = 0; for (const q of pts) { MUS_D.set(q[0] - p.x, q[1] - p.y, q[2] - p.z); if (MUS_D.lengthSq() < 1e-6) continue; MUS_D.normalize(); pan += MUS_R.dot(MUS_D); front += MUS_F.dot(MUS_D); }
+  return [pan / pts.length, front / pts.length];
 }
-setInterval(() => { if (ready && APP.musSpk) APP.musSpk(musicAt()); }, 200);
+function musicCity() {
+  const p = CAM.position; let d = Infinity, k = SPK[0]; for (const q of SPK) { const e = Math.hypot(p.x - q[0], p.y - q[1] - 2, p.z - q[2]); if (e < d) { d = e; k = q; } }
+  const near = Math.max(0, Math.min(1, (220 - d) / 200)), [pan, front] = musEar([[k[0], k[1] + 1.4, k[2]]]);
+  return { g: .12 + .88 * near, lp: 380 * Math.pow(40, Math.pow(near, 1.4)) * (1 - .3 * Math.max(0, -front)), pan: pan * (.35 + .55 * near), mono: 1, street: .2 + .55 * (1 - near), room: 0, honk: 2.5 * near };
+}
+function musicRoom() {
+  const m = room && room.def && room.def.music; if (!m || typeof m !== 'object') return { g: 1, lp: 16000, pan: 0, mono: 0, street: 0, room: .2, honk: 0 };
+  const b = room.box, pan = m.at ? musEar(m.at.map(a => [b.x + a[0], b.y + a[1], b.z + a[2]]))[0] * .8 : 0;
+  return { g: m.g, lp: m.lp, pan, mono: m.mono, street: m.street || 0, room: m.room, honk: m.honk };
+}
+function musicAt() {
+  if (S.mode === 'room') return musicRoom();
+  const c = musicCity(); if (S.mode !== 'fly' || !room || !room.def) return c;
+  const r = musicRoom(), k = S.flyK || 0, o = {}; for (const n in c) o[n] = n === 'lp' ? Math.exp(lerp(Math.log(c.lp), Math.log(r.lp), k)) : lerp(c[n], r[n], k);
+  return o;
+}
+setInterval(() => { if (ready && APP.musAt) APP.musAt(musicAt()); }, 100);
 window.City = {
   update,
   /* p29: her calls ring here (index.html leaves its evening nudge and reminder chime to them) */
@@ -9683,8 +9701,8 @@ window.City = {
      her voice was stopped (mvStop), so its words go too */
   caption: (say, o = {}) => { if (!ready || !say) return false; capLine({ id: o.id, say }, 'r', o.voiced); return true; },
   hush: was => capHush(was),
-  /* p42: the music changed: the System card's line follows (and the link, once tidied) */
-  music: () => { if (!ready) return; const e = $('#gMusNow'); if (e) e.textContent = APP.musSay(); const i = $('#gSysB [data-set=scUrl]'); if (i && ROOT.activeElement !== i) { const u = APP.sys().musUrl; if (i.value !== u) i.value = u; } },
+  /* p42: the track changed: the System card's music line follows */
+  music: () => { const e = ready && $('#gMusNow'); if (e) e.textContent = APP.musSay(); },
   /* Ctrl K and / open the HUD's quick add, from the city or any room */
   quickAdd: () => { if (S.mode === 'fly') return; openGlobal('add'); },
   go: (id, card) => { if (S.mode === 'fly' || !ROOM_DEF[id]) return; if (S.close) closeReset(); if (S.sheet) closeSheet(true); goPlace(id, card); },

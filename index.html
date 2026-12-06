@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
-<script src="sound.js?v=p37"></script>
+<script src="sound.js?v=p43"></script>
 <script src="mira.js?v=p41"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
@@ -28,9 +28,9 @@
     var q = new URLSearchParams(location.search);
     if (q.has('city')) { q.delete('city'); var rest = q.toString(); history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
   } catch (e) {}
-  window.DAYBOOK_BUILD = 'p42';
+  window.DAYBOOK_BUILD = 'p43';
   window.DAYBOOK_CITY = true;
-  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p42'; document.head.appendChild(l);
+  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p43'; document.head.appendChild(l);
   document.documentElement.dataset.city = '';
   var c = document.createElement('style');
   c.textContent = 'html[data-city]{background:#05040a}html[data-city] body{overflow:hidden;overscroll-behavior:none}';
@@ -38,15 +38,9 @@
 })();
 </script>
 <script type="module">
-import('./city.js?v=p42').catch(e => window.CityApp.fallback('The city could not load.', e));
+import('./city.js?v=p43').catch(e => window.CityApp.fallback('The city could not load.', e));
 </script>
 <style>
-/* p42: SoundCloud's player, out of sight; shown as a strip only when the browser wants one tap inside it */
-#scDock{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));width:min(440px,calc(100vw - 24px));z-index:2147483000;background:#140b10;border:1px solid #ff3b3b;box-shadow:0 0 24px rgba(255,59,59,.35);padding:8px;transform:translate(-50%,calc(100% + 60px));opacity:0;pointer-events:none;transition:transform .35s,opacity .35s}
-#scDock.ask{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-#scDock p{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.04em;color:#f4e4e4;text-transform:uppercase}
-#scDock button{background:none;border:1px solid #ff3b3b;color:#ff8a8a;width:28px;height:28px;font-size:18px;line-height:1;cursor:pointer;flex:none}
-#scDock iframe{display:block;width:100%;height:120px;border:0}
 #noCity{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:#05040a;color:#e8e6f0;font:14px/1.45 Inter,system-ui,sans-serif}
 #noCity .nc{position:relative;max-width:440px;padding:22px 20px;border:1px solid rgba(255,70,70,.55);background:linear-gradient(180deg,rgba(255,70,70,.06),rgba(0,0,0,0))}
 #noCity .nc-c{position:absolute;width:12px;height:12px;border:2px solid #ff4646}
@@ -620,12 +614,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) mvSto
 function sfx(name, o) { if (!SND.on || document.hidden || !NS) return 0; try { sndBoot(); return NS.play(name, o) || 0; } catch (e) { return 0; } }
 function soundOn(on) {
   SND.on = on; try { localStorage.setItem('daybook_sound', on ? '1' : '0'); } catch (x) {}
-  if (!NS) return; if (on) { sndBoot(); sfx('check', { wait: 1500 }); } else { window.AmbSound && AmbSound.stop(0); ringStop(); NS.off(); }   /* p42: the music follows SND.on in scTick */
+  if (!NS) return; if (on) { sndBoot(); sfx('check', { wait: 1500 }); } else { window.AmbSound && AmbSound.stop(0); window.MusicSound && MusicSound.stop(); ringStop(); NS.off(); }
 }
 // the ambience: the city asks for its place and weather about once a second; it plays only with Sound on, its own
 // switch on (Low or Medium), the Performance setting not on Saver, and an audio context a tap has woken
 const AMB_AT = new Set(['city', 'apartment', 'shop', 'gym', 'chalet', 'castle']);
 function ambWant(place, wx, wind, day) {
+  musWant();   // p42
   const A = window.AmbSound; if (!A || !NS) return;
   const want = SND.on && SND.amb !== 'off' && perfNow().pick !== 'saver' && !document.hidden && AMB_AT.has(place) ? place : null;
   if (!want) { if (A.A.place) A.stop(); return; }
@@ -636,81 +631,25 @@ function ambWant(place, wx, wind, day) {
   if (dd || wx !== A.A.wx || Math.round(w * 10) !== Math.round(A.A.wind * 10)) { A.A.wx = wx; A.A.wind = w; if (A.A.place) { A.start(want, dd ? 3 : 2); return; } }
   if (A.A.place !== want) A.start(want, A.A.place ? 2.5 : 3);
 }
-/* p42: the city's music, from his SoundCloud playlist. The link is his setting (synced, never in the repo). SoundCloud's own
-   player (its widget, in a frame kept out of sight) plays the list shuffled; the app sets only its volume: how close the
-   camera is to one of the city's speakers (the city reports it), his level (Low or Medium), a dip under the app's sounds
-   and Mira, and nothing when the page is hidden or Sound is off. A browser that won't start it without a tap inside the
-   player (an iPhone) gets a small strip with the player once: one tap on its play and the strip goes. */
-const SCM = { level: 'low', url: '', dock: null, frame: null, w: null, ready: false, n: 0, bag: [], playing: false, started: false, vol: 0, set: -1,
-  spk: .6, title: '', artist: '', ask: false, wait: false, no: false, askT: 0, seen: 0, dipTo: 0, api: null, err: 0 };
-const SC_MAX = { low: .22, medium: .42 };   // the widget's volume (0 to 1) at a speaker: Low about -13 dB, Medium -7.5
-try { SCM.level = localStorage.getItem('daybook_music') || 'low'; } catch (e) {}
-function scUrl() { const u = String(S.settings.scUrl || ''); return /^https:\/\/soundcloud\.com\/[\w-]+(\/[\w-]+){0,2}$/.test(u) ? u : ''; }
-function scWant() { return SND.on && SCM.level !== 'off' && !!scUrl() && !document.hidden && !SCM.no; }
-function scApi() {
-  if (!SCM.api && window.SC && SC.Widget) SCM.api = Promise.resolve(SC.Widget);   // already loaded
-  if (!SCM.api) SCM.api = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://w.soundcloud.com/player/api.js'; s.async = true; s.onload = () => window.SC && SC.Widget ? ok(SC.Widget) : no(); s.onerror = () => { SCM.api = null; no(); }; document.head.append(s); });
-  return SCM.api;
+// p42: his music, everywhere in the city (sound.js MusicSound), with Sound on and its own switch (Low or Medium; Low to
+// start). The list comes from the Worker each quarter hour, so a new song needs no new build. Asked about once a second.
+const MUS = { level: 'low', at: 0 };
+try { MUS.level = localStorage.getItem('daybook_music') || 'low'; } catch (e) {}
+function musList() {
+  if (MUS.at && Date.now() - MUS.at < 15 * 60e3) return; MUS.at = Date.now();
+  fetch('api/music', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { if (j && Array.isArray(j.tracks)) MusicSound.setList(j.tracks); }).catch(() => { MUS.at = Date.now() - 13 * 60e3; });
 }
-function scSrc(u) { return 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(u) + '&auto_play=false&visual=false&show_artwork=false&show_comments=false&show_reposts=false&show_teaser=false&hide_related=true&buying=false&sharing=false&download=false&single_active=false&color=%23ff3b3b'; }
-function scMount() {
-  const u = scUrl(); if (!u || SCM.url === u) return; SCM.url = u; SCM.ready = false; SCM.playing = false; SCM.started = false; SCM.n = 0; SCM.bag = []; SCM.title = ''; SCM.artist = ''; scChanged();
-  if (SCM.w) { SCM.w.load(u, { auto_play: false, visual: false, show_artwork: false, show_comments: false, show_teaser: false, hide_related: true, single_active: false, callback: scReady }); return; }   // a new list, the same player
-  const d = SCM.dock = document.createElement('div'); d.id = 'scDock';
-  d.innerHTML = '<p>Tap play once to start the city\'s music.<button type="button" aria-label="Not now">&times;</button></p>';
-  const f = SCM.frame = document.createElement('iframe'); f.title = 'Music player'; f.allow = 'autoplay; encrypted-media'; f.src = scSrc(u); d.append(f); document.body.append(d);
-  d.querySelector('button').addEventListener('click', () => { SCM.no = true; scAsk(false); scChanged(); });
-  scApi().then(W => {
-    const w = SCM.w = W(f), E = W.Events;
-    w.bind(E.READY, scReady);
-    w.bind(E.PLAY, () => { SCM.playing = true; SCM.err = 0; clearTimeout(SCM.askT); scAsk(false); if (!scWant()) w.pause(); w.getCurrentSound(s => { if (s) { SCM.title = String(s.title || ''); SCM.artist = String((s.user && s.user.username) || ''); } scChanged(); }); });
-    w.bind(E.PAUSE, () => { SCM.playing = false; scChanged(); });
-    w.bind(E.FINISH, () => { SCM.playing = false; scLater(2500); });   // a breath between tracks
-    w.bind(E.ERROR, () => { SCM.playing = false; if (++SCM.err < 4) scLater(1500); });
-  }).catch(() => {});
+function musWant() {
+  if (!window.MusicSound || !NS) return; const on = SND.on && MUS.level !== 'off' && !document.hidden;
+  if (on) { musList(); if (MusicSound.M.level !== MUS.level) MusicSound.setLevel(MUS.level); }
+  MusicSound.want(on);
 }
-function scReady() { if (SCM.ready) return; SCM.ready = true; SCM.started = false; SCM.w.getSounds(l => { SCM.n = (l || []).length; SCM.bag = []; scChanged(); if (scWant()) scNext(); }); }
-function scLater(ms) { SCM.wait = true; setTimeout(() => { SCM.wait = false; if (scWant()) scNext(); }, ms); }
-// a shuffled bag over the list, so every track plays before any plays twice
-function scNext() {
-  if (!SCM.w || !SCM.ready || !SCM.n) return;
-  if (!SCM.bag.length) { const b = [...Array(SCM.n).keys()]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } SCM.bag = b; }
-  SCM.set = -1; SCM.w.setVolume(Math.round(SCM.vol * 100)); SCM.w.skip(SCM.bag.shift()); SCM.started = true; scArm();
+function musSay() {
+  const n = window.MusicSound ? MusicSound.now() : null; if (!SND.on) return 'Plays once Sound is on.'; if (MUS.level === 'off' || !n) return 'Off.';
+  if (!n.n) return 'No tracks yet.'; if (n.title && (n.playing || n.loading)) return `Now: ${n.title}${n.artist ? ', ' + n.artist : ''}.`; return 'Next track in a moment.';
 }
-function scPlay() { if (!SCM.w || !SCM.ready) return; if (!SCM.started) return scNext(); SCM.w.play(); scArm(); }
-// no PLAY a few seconds after asking: this browser wants a tap inside the player
-function scArm() { clearTimeout(SCM.askT); SCM.askT = setTimeout(() => { if (!SCM.playing && scWant()) scAsk(true); }, 3500); }
-function scAsk(on) { if (SCM.ask === !!on) return; SCM.ask = !!on; if (SCM.dock) SCM.dock.classList.toggle('ask', SCM.ask); scChanged(); }
-function scChanged() { if (window.City && City.music) City.music(); }
-function scSay() {
-  if (!SND.on) return 'Plays once Sound is on.'; if (SCM.level === 'off') return 'Off.'; if (!scUrl()) return 'Paste your SoundCloud playlist link below.';
-  if (SCM.no) return 'Paused for now. It starts again next time you open the app.';
-  if (SCM.ask) return 'Tap play on the strip at the bottom, once.';
-  if (SCM.playing && SCM.title) return `Now: ${SCM.title}${SCM.artist ? ', ' + SCM.artist : ''}.`;
-  return SCM.ready ? (SCM.n ? 'Starting.' : 'That playlist looks empty.') : 'Loading your playlist.';
-}
-// five times a second: the volume follows the speakers, the level and the dips; out of the city it pauses
-function scTick() {
-  const want = scWant(); if (want) scMount(); if (!SCM.w || !SCM.ready) return;
-  const n = NS && NS.S.started || 0, now = performance.now(); if (n !== SCM.seen) { SCM.seen = n; SCM.dipTo = now + 700; }
-  const deep = NS && (NS.S.holds.mira || NS.S.voices.some(v => v.nm === 'neon|ring')) || (window.OwnRing && OwnRing.playing());
-  const goal = want ? (SC_MAX[SCM.level] || SC_MAX.low) * Math.max(0, Math.min(1, SCM.spk)) * (deep ? .3 : now < SCM.dipTo ? .5 : 1) : 0;
-  SCM.vol += (goal - SCM.vol) * (goal < SCM.vol ? .5 : .2); if (Math.abs(goal - SCM.vol) < .004) SCM.vol = goal;
-  const v = Math.round(SCM.vol * 100); if (v !== SCM.set) { SCM.set = v; SCM.w.setVolume(v); }
-  if (want && !SCM.playing && !SCM.ask && !SCM.askT && !SCM.wait) scPlay();
-  if (!want && SCM.playing && SCM.vol < .01) SCM.w.pause();
-  if (SCM.playing || !want) { clearTimeout(SCM.askT); SCM.askT = 0; }
-}
-setInterval(scTick, 200);
-document.addEventListener('visibilitychange', () => { if (document.hidden && SCM.w) { SCM.vol = 0; SCM.set = 0; SCM.w.setVolume(0); SCM.w.pause(); } else if (!document.hidden) SCM.no = false; });
-// his link, tidied: the app's share link (on.soundcloud.com) is opened by the Worker to find the real one
-async function scSetUrl(v) {
-  let u = String(v || '').trim(); if (!u) { S.settings.scUrl = ''; commit(); return scChanged(); }
-  if (/^https:\/\/on\.soundcloud\.com\/\w+/.test(u)) { try { const r = await fetch('api/sc-link?u=' + encodeURIComponent(u), { cache: 'no-store' }); const j = await r.json(); u = j.url || ''; } catch (e) { u = ''; } }
-  u = u.replace(/^https:\/\/(m\.|www\.)?soundcloud\.com/, 'https://soundcloud.com').replace(/[?#].*$/, '').replace(/\/$/, '');
-  if (!/^https:\/\/soundcloud\.com\/[\w-]+(\/[\w-]+){0,2}$/.test(u)) { island.toast('That doesn\'t look like a SoundCloud link'); return scChanged(); }
-  S.settings.scUrl = u; commit(); SCM.no = false; scChanged();
-}
+if (window.MusicSound) MusicSound.M.onchange = () => { if (window.City && City.music) City.music(); };
+setInterval(() => { if (!window.City) musWant(); }, 1000);   // no city (it failed to load): the music still plays
 // the apartment phone rings for a decision that arrived since the last ring, at most once per 30 minutes: his own
 // sound when this device has one, the built-in ring otherwise. A plain revisit only lights the phone.
 function ringDecide() {
@@ -1837,8 +1776,8 @@ document.addEventListener('click', e => {
     case 'set-sound': { haptic(6); return soundOn(v === '1'); }
     case 'set-mcalls': { lsSet('daybook_mcalls', v === '1' ? '1' : '0'); haptic(6); render(); return sfx('tick'); }
     case 'set-mvoice': { MV.on = v === '1'; try { localStorage.setItem('daybook_mvoice', MV.on ? '1' : '0'); } catch (x) {} haptic(6); if (!MV.on) mvStop(); render(); if (!MV.on) return sfx('tick'); const said = mvSay('greet.again.3'); miraCap(window.Mira && { id: 'greet.again.3', say: (Mira.L['greet.again'] || [])[2] }, said); return said || sfx('tick'); }   // p37: her words with it
-    case 'set-music': { SCM.level = ['low', 'medium'].includes(v) ? v : 'off'; try { localStorage.setItem('daybook_music', SCM.level); } catch (x) {} SCM.no = false; haptic(6); scChanged(); return sfx('tick'); }   // p42
-    case 'music-skip': { haptic(6); if (SCM.w && SCM.ready) scNext(); return; }
+    case 'set-music': { MUS.level = ['low', 'medium'].includes(v) ? v : 'off'; try { localStorage.setItem('daybook_music', MUS.level); } catch (x) {} haptic(6); if (MUS.level === 'off' && window.MusicSound) MusicSound.stop(); else { sndBoot(); musWant(); } return sfx('tick'); }   // p42
+    case 'music-skip': { haptic(6); sndBoot(); if (window.MusicSound) MusicSound.skip(); return; }
     case 'set-amb': { SND.amb = ['low', 'medium'].includes(v) ? v : 'off'; try { localStorage.setItem('daybook_amb', SND.amb); } catch (x) {} haptic(6); if (SND.amb === 'off' && window.AmbSound) AmbSound.stop(); return sfx('tick'); }
     case 'ring-clear': { haptic(6); return window.OwnRing && OwnRing.clear().then(() => { island.toast('Your ring is removed from this device'); window.City && City.update(); }); }
     case 'ring-test': { if (!SND.on) return island.toast('Turn Sound on first'); sndBoot(); if (OwnRing.O.has) { ringStop(); return OwnRing.play({ wait: 1500 }).then(ok => ok || sfx('error')); } return sfx('ring', { force: true, reps: 1 }); }
@@ -1946,8 +1885,8 @@ window.CityApp = {
   sfx,
   // sound: the city's place and weather for the ambience, the apartment phone, and his own ring picked in System
   ambWant,
-  musSay: () => scSay(),   // p42: the music line, and how loud the nearest speaker is (0 to 1)
-  musSpk: g => { SCM.spk = +g || 0; },
+  musSay: () => musSay(),   // p42
+  musAt: p => { if (window.MusicSound) MusicSound.place(p); },   // p43: where the camera is, as the speakers hear it
   ring: ringDecide,
   ringStop,
   sndLocked,   // p37: her call card's TAP FOR SOUND
@@ -2290,11 +2229,10 @@ window.CityApp = {
   sys() {
     const st = S.settings;
     return { name: esc(st.name || ''), rate: st.rate || '', payCycle: +st.payCycle === 7 ? 7 : 14, payAnchor: esc(st.payAnchor || '2026-09-25'), payCutoff: st.payCutoff ?? 1, paySubmitDays: st.paySubmitDays ?? 4, extraHours: st.extraHours || '', hoursGoal: st.hoursGoal || '', appGoal: st.appGoal || '',
-      push: PUSH.on, pushSay: esc(pushLabel()), brief: !!st.remindDaily, remindAt: esc(st.remindAt || '08:00'), nag: st.nag == null ? 240 : +st.nag, sound: SND.on, amb: SND.amb, music: SCM.level, musSay: esc(scSay()), musUrl: esc(S.settings.scUrl || ''), musN: SCM.n, mvoice: MV.on, mcalls: lsGetCalls(), own: window.OwnRing ? { has: OwnRing.O.has, name: esc(OwnRing.O.name), secs: OwnRing.O.secs, kept: OwnRing.O.kept } : null, perf: perfNow().pick, perfSay: esc(perfLabel()), probs: probCount(), sync: !!SYNC.code, syncSay: esc(syncLabel()), build: BUILD };
+      push: PUSH.on, pushSay: esc(pushLabel()), brief: !!st.remindDaily, remindAt: esc(st.remindAt || '08:00'), nag: st.nag == null ? 240 : +st.nag, sound: SND.on, amb: SND.amb, music: MUS.level, musSay: esc(musSay()), musN: window.MusicSound ? MusicSound.M.list.length : 0, mvoice: MV.on, mcalls: lsGetCalls(), own: window.OwnRing ? { has: OwnRing.O.has, name: esc(OwnRing.O.name), secs: OwnRing.O.secs, kept: OwnRing.O.kept } : null, perf: perfNow().pick, perfSay: esc(perfLabel()), probs: probCount(), sync: !!SYNC.code, syncSay: esc(syncLabel()), build: BUILD };
   },
   setting(k, v) {
     const num = ['rate', 'hoursGoal', 'appGoal', 'payCycle', 'extraHours', 'payCutoff', 'paySubmitDays'];
-    if (k === 'scUrl') return void scSetUrl(v);   // p42
     if (![...num, 'name', 'payAnchor', 'remindAt'].includes(k)) return;
     if (k === 'rate') S.settings.rateSet = true;
     S.settings[k] = num.includes(k) ? (+v || 0) : String(v); commit();
