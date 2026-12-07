@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
 <script src="sound.js?v=p43"></script>
-<script src="mira.js?v=p41"></script>
+<script src="mira.js?v=p44"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 // Arcadia (once Daybook) is the city: the old home, Dex and its pages were retired in November 2026. The old ?city= switch and the
@@ -28,9 +28,9 @@
     var q = new URLSearchParams(location.search);
     if (q.has('city')) { q.delete('city'); var rest = q.toString(); history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
   } catch (e) {}
-  window.DAYBOOK_BUILD = 'p43';
+  window.DAYBOOK_BUILD = 'p44';
   window.DAYBOOK_CITY = true;
-  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p43'; document.head.appendChild(l);
+  var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './city.js?v=p44'; document.head.appendChild(l);
   document.documentElement.dataset.city = '';
   var c = document.createElement('style');
   c.textContent = 'html[data-city]{background:#05040a}html[data-city] body{overflow:hidden;overscroll-behavior:none}';
@@ -38,7 +38,7 @@
 })();
 </script>
 <script type="module">
-import('./city.js?v=p43').catch(e => window.CityApp.fallback('The city could not load.', e));
+import('./city.js?v=p44').catch(e => window.CityApp.fallback('The city could not load.', e));
 </script>
 <style>
 #noCity{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:#05040a;color:#e8e6f0;font:14px/1.45 Inter,system-ui,sans-serif}
@@ -174,7 +174,7 @@ html[data-perf=saver] *,html[data-perf=saver] *::before,html[data-perf=saver] *:
    ============================================================ */
 const KEY = 'daybook_v1';
 const BUILD = window.DAYBOOK_BUILD;   // set in <head>; shown at the bottom of Settings › Sync, so each device can show which copy it runs
-const PROGRAM_V = 3, SPLIT = ['D1', 'D2', 'REST', 'HIIT', 'D4', 'D5', 'REST'];   // program 3 (ski season): legs day is a rest day; four lifting days, one rope day, two rest
+const PROGRAM_V = 4, SPLIT = ['D1', 'D2', 'REST', 'HIIT', 'D4', 'D1', 'REST'];   // program 3 (ski season): legs day is a rest day; four lifting days, one rope day, two rest. p44 (program 4): Saturday's Max Day is Push again (his pick)
 const CATS = {
   work: { label: 'Work',     color: '#0a84ff' },
   gym:  { label: 'Training', color: '#ff9f0a' },
@@ -800,11 +800,14 @@ function sessSub(s) {
 const cardioLogs = () => memo('cardio', () => readLS(W_CARDIO, []));
 const cardioOn = d => cardioLogs().filter(l => iso(new Date(l.ts)) === d);
 const benchLogs = k => readLS(W_LOGS[k], []);
+// p44: a session he skipped, with why: { why, note }. Excused: it keeps the streaks (the week's and the quests') but earns nothing
+const SKIP_WHY = { ski: 'Skiing', sleep: 'Sleep / recovery', sick: 'Sick', sore: 'Sore / hurt', busy: 'Busy', other: 'Other' };
 function wo(d) {
   const o = S.workouts[d] || {};
-  const s = o.s || S.template[dowIdx(d)];
-  return { s, done: !!o.done, prog: inCurWeek(d) ? sessProgress(s) : null };
+  const s = o.s || S.template[dowIdx(d)], skip = !o.done && s !== 'REST' && o.skip && SKIP_WHY[o.skip.why] ? o.skip : null;
+  return { s, done: !!o.done, skip, prog: inCurWeek(d) ? sessProgress(s) : null };
 }
+const skipSay = k => { const x = k && SKIP_WHY[k.why]; return x ? x + (k.note ? ': ' + k.note : '') : ''; };
 // Sessions finished in either app get stamped onto their date so the history survives the Monday reset.
 function syncAuto() {
   let changed = false;
@@ -826,8 +829,10 @@ function migrateProgram() {
   if (S.settings.programV === PROGRAM_V) return;
   const old = S.template.slice(), t = today();
   for (let d = addDays(parse(S.since || t), -7); iso(d) < t; d = addDays(d, 1)) { const k = iso(d), o = S.workouts[k] || {}; if (!o.s) S.workouts[k] = { ...o, s: old[dowIdx(k)] || 'REST' }; }
-  /* 2 -> 3 keeps his own split and only turns its legs day into rest; older than that takes the new default */
-  S.template = S.settings.programV === 2 && S.template.length === 7 ? old.map(k => k === 'D3' ? 'REST' : k) : SPLIT.slice(); S.settings.programV = PROGRAM_V; save();
+  /* 2 -> 3 keeps his own split and only turns its legs day into rest; 3 -> 4 only turns Max Day into Push; older than that
+     takes the new default */
+  const v = S.settings.programV;
+  S.template = (v === 2 || v === 3) && S.template.length === 7 ? old.map(k => v === 2 && k === 'D3' ? 'REST' : k).map(k => k === 'D5' ? 'D1' : k) : SPLIT.slice(); S.settings.programV = PROGRAM_V; save();
 }
 
 /* ---------- skiing (p35): the chalet is a ski lodge. His mountains are picked from this list and kept in his synced
@@ -1481,7 +1486,7 @@ function weekStreak() {
   let n = 0;
   for (let wk = addDays(mondayOf(new Date()), -7), i = 0; i < 104; i++, wk = addDays(wk, -7)) {
     const plan = datesOf(wk).filter(d => wo(d).s !== 'REST');
-    if (plan.length && plan.every(d => wo(d).done)) n++; else break;
+    if (plan.length && plan.every(d => wo(d).done || wo(d).skip)) n++; else break;   // p44: a skip with a reason doesn't break it
   }
   return n;
 }
@@ -1520,7 +1525,7 @@ function questsOn(d) {
   const w = wo(d), rest = w.s === 'REST', h = qHash('q' + d), rope = hasRope();
   const a = rest
     ? { k: 'mobility', slot: 'RECOVERY', name: 'Mobility · 10 min easy', how: 'Leg swings, hip circles, wall angels, arm circles. Rest day stays a rest day.', stat: 'VIT', auto: false }
-    : { k: 'sess', slot: 'TRAINING', name: `Clear today's session · ${sessName(w.s)}`, how: 'Every set ticked in the gym, or the session marked done.', stat: w.s === 'HIIT' ? 'AGI' : 'STR', auto: true, done: w.done };
+    : { k: 'sess', slot: 'TRAINING', name: `Clear today's session · ${sessName(w.s)}`, how: w.skip ? `Skipped: ${skipSay(w.skip)}. Excused, the streak holds, no XP.` : 'Every set ticked in the gym, or the session marked done.', stat: w.s === 'HIIT' ? 'AGI' : 'STR', auto: true, done: w.done, ex: !!w.skip };
   /* a quest he has ticked stays that day's quest even if the pool changes later (the rope arriving, a new move) */
   const m = qManual(d), pool = QSIDE.filter(q => (!rest || q[4]) && (!q[5] || rope)), sq = QSIDE.find(q => m.includes(q[0])) || pool[h % pool.length];
   const b = { k: sq[0], slot: 'SIDE QUEST', name: sq[1], how: sq[2], stat: sq[3], auto: false };
@@ -1533,13 +1538,14 @@ function questsOn(d) {
   const did = QEM.find(q => m.includes(q[0]));
   if (did || (!rest && (h >>> 8) % 4 === 0)) { const ep = QEM.filter(q => !q[4] || rope), e = did || ep[(h >>> 12) % ep.length], at = 12 + (h >>> 16) % 9;
     em = { k: e[0], name: e[1], how: e[2], stat: e[3], at, done: m.includes(e[0]) }; }
-  return { d, list, em, n: list.filter(q => q.done).length, all: list.every(q => q.done) };
+  /* p44: an excused session counts toward the streak, never toward XP (no clear bonus that day either) */
+  return { d, list, em, n: list.filter(q => q.done).length, all: list.every(q => q.done || q.ex), exc: list.some(q => q.ex) };
 }
 // the emergency is there once its hour comes, on its own day
 const emOpen = q => !!(q.em && (q.d < today() || new Date().getHours() >= q.em.at));
 // every day since quests began, newest last (a walk of at most 400 days, once per render)
 const questDays = () => memo('qdays', () => { const out = [], t = today(); let d = parse(QUEST_START < t ? QUEST_START : t); for (let i = 0; i < 400 && iso(d) <= t; i++, d = addDays(d, 1)) out.push(questsOn(iso(d))); return out; });
-function questXP() { return questDays().reduce((n, q) => n + q.n * QXP.daily + (q.all ? QXP.clear : 0) + (q.em && q.em.done && emOpen(q) ? QXP.em : 0), 0); }
+function questXP() { return questDays().reduce((n, q) => n + q.n * QXP.daily + (q.all && !q.exc ? QXP.clear : 0) + (q.em && q.em.done && emOpen(q) ? QXP.em : 0), 0); }
 // the run of cleared days up to yesterday, and today when it's cleared too (today doesn't break it till it ends)
 function questStreak() { const D = questDays(); let n = 0, i = D.length - 1; if (i >= 0 && D[i].all) n++; for (i--; i >= 0 && D[i].all; i--) n++; return n; }
 function questBest() { let b = 0, n = 0; questDays().forEach(q => { n = q.all ? n + 1 : 0; if (n > b) b = n; }); return b; }
@@ -1573,7 +1579,7 @@ function questCheck() {
   if (q.em && emOpen(q) && !q.em.done && lsNum('daybook_qem') !== +d.replace(/-/g, '')) { lsSet('daybook_qem', d.replace(/-/g, ''));
     island.toast('Emergency quest · ' + q.em.name, { icon: I.bell, color: '#ff3b30', big: true, ms: 6000 }); sfx('ring'); haptic([20, 60, 20]); miraReact('quest.em', 1800); if (window.City) City.update(); return; }
   if (q.all && lsNum('daybook_qclr') !== +d.replace(/-/g, '')) { lsSet('daybook_qclr', d.replace(/-/g, '')); const n = questStreak();
-    celebrate(`Daily quest clear · +${QXP.daily * 3 + QXP.clear} XP${n > 1 ? ' · streak ' + n : ''}`, '#ff3b30'); miraReact('quest.clear', 2600); return; }
+    celebrate(q.exc ? `Streak holds · excused${n > 1 ? ' · streak ' + n : ''}` : `Daily quest clear · +${QXP.daily * 3 + QXP.clear} XP${n > 1 ? ' · streak ' + n : ''}`, '#ff3b30'); miraReact('quest.clear', 2600); return; }
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('daybook_ranks') || 'null'); } catch (e) {}
   const now = Object.fromEntries(st.map(x => [x.k, x.rank]));
   if (!seen) return void lsSet('daybook_ranks', JSON.stringify(now));
@@ -1979,10 +1985,10 @@ window.CityApp = {
     const st = lift ? wState()[w.s.toLowerCase()] || {} : {};
     const ex = lift ? flatEx(w.s.toLowerCase()).map((e, i) => { const a = st[i] || []; return { i, name: esc(e.name.split(' · ')[0]), reps: esc(e.name.split(' · ').slice(1).join(' · ')), sets: e.sets, on: [...Array(e.sets)].map((_, j) => !!a[j]), done: a.filter(Boolean).length, warm: e.accent === 'warmup', sec: esc(e.section || ''), det: e.detail ? esc(e.detail) : '', rope: e.ropeRow }; }) : [];
     const pg = lift && PROGRAM && PROGRAM[w.s.toLowerCase()], cardio = pg && pg.cardio ? esc(pg.cardio) : '';
-    const week = week0.map((x, i) => { const o = wo(x); return { d: x, dow: DOW[i].toUpperCase(), long: DOW_LONG[i], day: parse(x).getDate(), s: o.s, name: esc(sessName(o.s)), done: o.done, today: x === t, sel: x === d, c: SESS[o.s].color }; });
+    const week = week0.map((x, i) => { const o = wo(x); return { d: x, dow: DOW[i].toUpperCase(), long: DOW_LONG[i], day: parse(x).getDate(), s: o.s, name: esc(sessName(o.s)), done: o.done, skip: esc(skipSay(o.skip)), today: x === t, sel: x === d, c: SESS[o.s].color }; });
     const plan = week.filter(x => x.s !== 'REST');
     const bench = [['pushups', 'PUSHUPS', 'REPS'], ['plank', 'PLANK', 'SEC'], ['row', '1-ARM ROW 10KG', 'REPS']].map(([k, label, unit]) => { const L = benchLogs(k).map(x => +x.reps || 0); return { k, label, unit, last: L.length ? L[L.length - 1] : null, pb: L.length ? Math.max(...L) : null, n: L.length, recent: L.slice(-12) }; });
-    return { d, isToday: d === t, long: DOW_LONG[dowIdx(d)], date: short(t).toUpperCase(), s: w.s, name: esc(sessName(w.s)), sub: esc(sessSub(w.s)), c: SESS[w.s].color, done: w.done, prog: w.prog ? { done: w.prog.done, total: w.prog.total, p: w.prog.p } : null, ex, cardio, hasRope: hasRope(),
+    return { d, isToday: d === t, long: DOW_LONG[dowIdx(d)], date: short(t).toUpperCase(), s: w.s, name: esc(sessName(w.s)), sub: esc(sessSub(w.s)), c: SESS[w.s].color, done: w.done, skip: w.skip ? { why: w.skip.why, say: esc(skipSay(w.skip)) } : null, canSkip: w.s !== 'REST' && !w.done && d <= t, why: Object.entries(SKIP_WHY).map(([k, l]) => ({ k, l: esc(l) })), prog: w.prog ? { done: w.prog.done, total: w.prog.total, p: w.prog.p } : null, ex, cardio, hasRope: hasRope(),
       week, sDone: plan.filter(x => x.done).length, plan: plan.length, streak: weekStreak(), bench, rest: this.restLeft(),
       tpl: S.template.map((k, i) => ({ i, dow: DOW[i].toUpperCase(), k })), opts: SESS_KEYS.map(k => ({ k, name: esc(sessName(k)) })) };
   },
@@ -1994,8 +2000,18 @@ window.CityApp = {
   // the weighted rope arrived (or went back): every rope row swaps between the rope and its no-rope version
   rope(on) { S.gear = { ...(S.gear || {}), rope: !!on }; haptic(6); save(); render(); island.toast(on ? 'Rope rows on: weighted rope' : 'Rope rows on: no-rope version', { icon: I.training, color: '#ff375f' }); },
   sessDone(d) {
-    const o = S.workouts[d] || {}, now = !wo(d).done; S.workouts[d] = { ...o, done: now, auto: false }; haptic(10); save(); render();
+    const o = { ...(S.workouts[d] || {}) }, now = !wo(d).done; delete o.skip; S.workouts[d] = { ...o, done: now, auto: false }; haptic(10); save(); render();
     if (now) celebrate(`${wo(d).s} done`, SESS[wo(d).s].color); else island.toast('Marked not done', { icon: I.training, color: '#ff9f0a' });
+  },
+  // p44: he skipped a session, and why (today or earlier this week; not a rest day, not one he did). why '' takes it back
+  sessSkip(d, why, note) {
+    const w = wo(d); if (!datesOf(mondayOf(new Date())).includes(d) || d > today() || w.s === 'REST' || w.done) return false;
+    const o = { ...(S.workouts[d] || {}) };
+    if (!why) { if (!o.skip) return false; delete o.skip; S.workouts[d] = o; haptic(6); save(); render(); island.toast('Skip taken back', { icon: I.training, color: '#ff9f0a' }); return true; }
+    if (!SKIP_WHY[why]) return false;
+    const was = o.skip; o.skip = { why, note: String(note || '').replace(/\s+/g, ' ').trim().slice(0, 60) }; S.workouts[d] = o; haptic(10); save(); render();
+    island.toast(`Skipped · ${SKIP_WHY[why]}. Streak safe, no XP`, { icon: I.training, color: '#ff9f0a', action: { label: 'Undo', fn: () => { const x = { ...(S.workouts[d] || {}) }; if (was) x.skip = was; else delete x.skip; S.workouts[d] = x; commit(); } } });
+    return true;
   },
   // the split, edited in the gym the Plan page's way: the weekly pattern (repeats), or one day's session (that day only)
   tplSet(i, k) {
@@ -2109,7 +2125,7 @@ window.CityApp = {
       tasks: { total: list.length, open, late: slip },
       decide: slipped().length,
       shift: { on, live: !!S.clock, since: S.clock ? t12(hm(new Date(S.clock.startTs))).toUpperCase() : '', over: on && !S.clock && (at.hour != null ? pad(hour) + ':00' : nowHM()) > sh.end, times: on ? `${t12(sh.start)} to ${t12(sh.end)}`.toUpperCase() : '' },
-      sess: { rest: w.s === 'REST', done: !!w.done, started: !!(w.prog && w.prog.done), prog: w.prog && w.prog.total ? `${w.prog.done}/${w.prog.total} SETS` : '', label: esc(lab) },
+      sess: { rest: w.s === 'REST', done: !!w.done, skip: !!w.skip, started: !!(w.prog && w.prog.done), prog: w.prog && w.prog.total ? `${w.prog.done}/${w.prog.total} SETS` : '', label: esc(lab) },
       school: { on: sOn, over: sOn ? g.over.length : 0, next: sOn && nd ? { title: esc(nd.title), when: dueSay(nd.date).toUpperCase() } : null },
       pay: { soon: toPay >= 0 && toPay <= 3 ? `PAYDAY ${DOW_LONG[dowIdx(p.payday)].toUpperCase()} ${short(p.payday).toUpperCase()}` : '', submit: inSubmitWindow(p) && td <= submitDay(p) ? payWhen(p).split(' · ')[0].toUpperCase() : '' },
       week: { hours: fh(days.reduce((a, d) => a + shiftHours(S.shifts[d]), 0)), sessDone, sessPlan: plan.length, study: fh(Math.round(st * 10) / 10), studyGoal: stG, done, slipped: slip, good: sessDone >= plan.length - 1 && slip <= 2 } };
@@ -2128,7 +2144,7 @@ window.CityApp = {
     { const open = tasksOn(td).filter(t => !isDone(t, td)); if (hour >= 21 && hour < 23 && open.length) out.push({ k: 'checkin', key: 'k:' + td, tasks: open.map(t => ({ id: esc(t.id), d: td, title: esc(t.title) })) }); }
     if (schoolShown() && hour >= 17 && hour < 21) { const tm = iso(addDays(parse(td), 1)), t = schoolTasks().filter(x => !x.done && (x.date === td || x.date === tm)).sort((a, b) => a.date.localeCompare(b.date))[0]; if (t) out.push({ k: 'study', key: `s:${t.id}|${td}`, title: esc(t.title), when: dueSay(t.date).toUpperCase() }); }
     { const P = powNow(hour); if (P) out.push({ k: 'pow', key: `p:${P.id}|${td}`, name: esc(P.name), cm: P.cm, when: P.when }); }
-    { const w = wo(td); if (hour >= 19 && hour < 21 && w.s !== 'REST' && !w.done) out.push({ k: 'gym', key: 'g:' + td, label: esc((w.s === 'HIIT' ? sessName('HIIT') : w.s + ' ' + sessName(w.s)).toUpperCase()) }); }
+    { const w = wo(td); if (hour >= 19 && hour < 21 && w.s !== 'REST' && !w.done && !w.skip) out.push({ k: 'gym', key: 'g:' + td, label: esc((w.s === 'HIIT' ? sessName('HIIT') : w.s + ' ' + sessName(w.s)).toUpperCase()) }); }
     if (dow === 6 && hour >= 17 && hour < 22) { const nm = addDays(mondayOf(parse(td)), 7), left = datesOf(nm).reduce((a, d) => a + tasksOn(d).filter(t => !isDone(t, d)).length, 0); out.push({ k: 'week', key: 'w:' + td, mon: iso(nm), n: left }); }
     return out;
   },
@@ -2216,8 +2232,8 @@ window.CityApp = {
   // the city's own Progress, System (settings) and quick add, and the apartment's career drawer
   // p41 the quest window: today's three, the emergency once it's out, the streak and the stats
   quests() {
-    const q = questsOn(today()), P = levelFor(xpTotal()), e = q.em && emOpen(q) ? q.em : null, ls = x => ({ k: x.k, slot: x.slot || 'EMERGENCY', name: esc(x.name), how: esc(x.how), stat: x.stat, auto: !!x.auto, done: !!x.done });
-    return { d: q.d, list: q.list.map(ls), em: e ? { ...ls(e), xp: QXP.em } : null, n: q.n, all: q.all, xp: QXP, streak: questStreak(), best: questBest(), stats: questStats(), lvl: P.lvl, into: P.into, need: P.need };
+    const q = questsOn(today()), P = levelFor(xpTotal()), e = q.em && emOpen(q) ? q.em : null, ls = x => ({ k: x.k, slot: x.slot || 'EMERGENCY', name: esc(x.name), how: esc(x.how), stat: x.stat, auto: !!x.auto, done: !!x.done, ex: !!x.ex });
+    return { d: q.d, list: q.list.map(ls), em: e ? { ...ls(e), xp: QXP.em } : null, n: q.n, all: q.all, exc: !!q.exc, xp: QXP, streak: questStreak(), best: questBest(), stats: questStats(), lvl: P.lvl, into: P.into, need: P.need };
   },
   questTick(k) { return questTick(k); },
   progress() {

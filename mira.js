@@ -281,6 +281,7 @@
     else if (c.shift.on) out.push(line('brief.shift', s, c.shift.times, 'shop|cClock'));
     if (c.sess.rest) out.push(line('brief.rest', s));
     else if (c.sess.done) out.push(line('brief.sess.done', s, c.sess.label + ' ✓'));
+    else if (c.sess.skip) { /* p44: he said why he skipped it; she lets it be */ }
     else out.push(line(c.sess.started ? 'brief.sess.prog' : 'brief.sess', s, c.sess.label + (c.sess.prog ? ' · ' + c.sess.prog : ''), 'gym|cSess'));
     if (T.total && !T.open.length) out.push(line('brief.tasks.clear', s, `${T.total} DONE`));
     else if (T.open.length) out.push(line('brief.tasks', s, `${T.open.length} TO DO: ${titles(T.open)}`, 'apartment|cToday'));
@@ -299,7 +300,7 @@
     const s = c.date, T = c.tasks, out = [greet(c, again), line('checkin.open', s)];
     if (T.open.length) out.push({ ...line('checkin.tasks', s, `${T.open.length} LEFT`), tasks: T.open.map(t => ({ id: t.id, d: t.d, title: t.title })) });
     else out.push(line(T.total ? 'checkin.clear' : 'checkin.none', s, T.total ? `${T.total} DONE` : ''));
-    if (!c.sess.rest && !c.sess.done) out.push(line('checkin.sess', s, c.sess.label, 'gym|cSess'));
+    if (!c.sess.rest && !c.sess.done && !c.sess.skip) out.push(line('checkin.sess', s, c.sess.label, 'gym|cSess'));
     out.push({ id: 'checkin.end', say: '', info: '', end: true, after: true });
     return out;
   }

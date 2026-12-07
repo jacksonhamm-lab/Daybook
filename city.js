@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p43';
+export const BUILD = 'p44';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -363,6 +363,9 @@ details.sgp[open]>summary::after{content:'\\2212'}
 .gwk i.on span{color:var(--hud-text)}
 .gwk i.td{box-shadow:inset 0 0 0 1.5px var(--hud-yellow)}
 .gwk i.td.on{box-shadow:inset 0 -3px 0 var(--c),inset 0 0 0 1.5px var(--hud-yellow)}
+.gwk i.sk span{color:var(--hud-text3);text-decoration:line-through}
+#ssSkip>p{margin:0 0 8px;font:600 12px/1.35 var(--micro);letter-spacing:.04em;color:var(--hud-text2);text-transform:uppercase}
+#ssSkip .hin{width:100%;margin:8px 0 0}
 .ssh{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .ssh>b{font:700 20px/1 var(--hud-font);color:var(--hud-ink);background:var(--c);padding:7px 8px;flex:none}
 .ssh strong{display:block;font:600 16px/1.2 var(--body);color:var(--hud-text)}
@@ -1075,6 +1078,7 @@ const MARKUP = `
             <div class="ssh" id="ssHead"></div>
             <div id="ssRows"></div>
             <div class="acts" id="ssActs"></div>
+            <div class="sgp gswap" id="ssSkip"></div>
             <div class="sgp gswap" id="ssSwap"></div>
           </section>
           <section class="card" id="cSplit" data-r="gym">
@@ -7998,7 +8002,9 @@ function hudInit() {
   });
   /* the gym's rest buttons start the app's own rest timer, the one the island counts down between sets */
   hudEl.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-rest],[data-gset],[data-gdone],[data-gday],[data-gpick],[data-gex],[data-gswap],[data-grope]'); if (!b) return; const d = b.dataset;
+    const b = e.target.closest && e.target.closest('[data-rest],[data-gset],[data-gdone],[data-gday],[data-gpick],[data-gex],[data-gswap],[data-grope],[data-gskopen],[data-gskip]'); if (!b) return; const d = b.dataset;
+    if (d.gskopen !== undefined) { gymSkip = d.gskopen === '1'; refreshGym(); const f = ROOT.querySelector(gymSkip ? '#ssSkip [data-gskip]' : '#ssSkip [data-gskopen]'); if (f) f.focus({ preventScroll: true }); return; }
+    if (d.gskip !== undefined) { const n = ROOT.querySelector('#ssSkipNote'); gymSkip = false; APP.sessSkip(d.d, d.gskip, n ? n.value : ''); refreshGym(); return; }
     if (d.grope !== undefined) { APP.rope(d.grope === '1'); return; }
     if (d.gswap) { gymSwap = true; refreshGym(); const f = ROOT.querySelector('#ssSwap [data-gpick]'); if (f) f.focus({ preventScroll: true }); return; }
     if (d.gex) { if (!gymOpen.delete(d.gex)) gymOpen.add(d.gex); refreshGym(); return; }
@@ -8007,7 +8013,7 @@ function hudInit() {
     /* a set flips at once; the app's own tick (sound, rest timer, sync) follows */
     if (d.gset) { const [i, j] = d.gset.split(':').map(Number), on = b.classList.toggle('on'); b.setAttribute('aria-pressed', String(on)); $('#ssRows')._h = null; APP.set(d.s, i, j); return; }
     if (d.gdone) { APP.sessDone(d.gdone); return; }
-    if (d.gday !== undefined) { gymDay = d.gday || null; refreshGym(); showCard('cSess'); }
+    if (d.gday !== undefined) { gymDay = d.gday || null; gymSkip = false; refreshGym(); showCard('cSess'); }
   });
   /* the apartment's and the shop's editors: tasks, notes, shifts, all in place */
   const focusIn = sel => requestAnimationFrame(() => { const el = ROOT.querySelector(sel); if (el) { el.focus({ preventScroll: false }); if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length); } });
@@ -8848,7 +8854,7 @@ function goBack() { if (S.close) return stepBack(); if (history.state && history
 function skipFlight() { if (S.fly) { S.fly.u = S.fly.dir > 0 ? 1 : 0; } }
 function enterRoom() { if (S.land) { const L = S.land; S.land = null; if (L.id === room.id) setTimeout(() => { if (S.mode === 'room' && room.id === L.id) { if (L.then) L.then(); openSheet(L.card); } }, 450); }
   const y = S.fly && S.fly.yaw || 0; S.fly = null; flightRes(false); setMode('room'); APP.sfx('land', { room: room.id }); if (room.id === 'apartment') { const at = S.modeT; setTimeout(() => { if (S.mode === 'room' && room.id === 'apartment' && S.modeT === at && APP.ring) APP.ring(); }, 1000); } S.ringIn = S.t; S.yaw = y; S.yawGoal = RIG ? y : restYaw(); S.lastDrag = performance.now(); scanNow(); glitchHud(1); applyFov(); room.setDoor(0); tagEls.forEach((t, i) => { t.el.classList.remove('hot'); t.el.classList.add('hot'); setTimeout(() => t.el.classList.remove('hot'), 900 + i * 120); }); const b = $(room.def.panel); b.classList.remove('rvl'); void b.offsetWidth; b.classList.add('rvl'); $('#hint').style.opacity = 1; setTimeout(() => { $('#hint').style.opacity = 0; }, 3600); }
-function enterCity() { aptKeep.clear(); aptOrd.clear(); aptDay = null; gymDay = null; shopDay = null; aptWeek = null; shopP = null; aptOpen = null; aptNote = null; noteQ = ''; noteAll = false; gymSwap = false; csAddOpen = false; { const q = $('#ntQ'); if (q) q.value = ''; } csWeek = null; csDay = null; csOpen = null; csCedit = null; refreshRoom(); S.fly = null; flightRes(false); setMode('city'); S.ringIn = S.t; applyFov(); room.setDoor(0); const b = $('#cityBox'); b.classList.remove('rvl'); void b.offsetWidth; b.classList.add('rvl'); glitchHud(.2); }
+function enterCity() { aptKeep.clear(); aptOrd.clear(); aptDay = null; gymDay = null; shopDay = null; aptWeek = null; shopP = null; aptOpen = null; aptNote = null; noteQ = ''; noteAll = false; gymSwap = false; gymSkip = false; csAddOpen = false; { const q = $('#ntQ'); if (q) q.value = ''; } csWeek = null; csDay = null; csOpen = null; csCedit = null; refreshRoom(); S.fly = null; flightRes(false); setMode('city'); S.ringIn = S.t; applyFov(); room.setDoor(0); const b = $('#cityBox'); b.classList.remove('rvl'); void b.offsetWidth; b.classList.add('rvl'); glitchHud(.2); }
 const flyLabel = dir => setText('#flyT', (dir > 0 ? 'APPROACH: ' : 'DEPART: ') + room.def.name);
 function onFlightProgress(e, dir) { $('#flyBox').style.opacity = isInsideRoom() ? 0 : ''; flyLabel(dir); $('#flyP').style.width = (e * 100).toFixed(1) + '%'; $('#flyAlt').textContent = 'ALT ' + String(Math.max(0, Math.round(CAM.position.y))).padStart(3, '0') + 'M'; const d = Math.hypot(CAM.position.x - room.box.x, CAM.position.z - room.box.z); $('#flyD').textContent = 'DST ' + String(Math.round(d)).padStart(4, '0') + 'M'; }
 function tapHot(k) {
@@ -9181,13 +9187,13 @@ const sysOpen = new Set(['rem']); let syncArm = false, syncArmT = 0;
 /* p41 the quest window: the day's three (the session and the shakes tick themselves, a side quest is a tap), the
    emergency once it's out, the streak, and the status: four stats ranked E to S */
 function questRow(x, em) {
-  const tap = !x.auto, lab = `${x.slot} / ${x.stat}${x.auto ? ' / TICKS ITSELF' : ''}`;
-  return `<div class="trow qrow${x.done ? ' done' : ''}${em ? ' qem' : ''}" style="--c:${em ? 'var(--hud-red)' : 'var(--hud-cyan)'}">${tap ? `<button class="tick" data-qtick="${x.k}" aria-pressed="${x.done}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}: ${x.name}"><i></i></button>` : '<div class="tick" aria-hidden="true"><i></i></div>'}<div class="ttl"><small class="qs">${lab}</small><b>${x.name}</b><small class="qh">${x.how}</small></div></div>`;
+  const tap = !x.auto, lab = `${x.slot} / ${x.stat}${x.ex ? ' / EXCUSED' : x.auto ? ' / TICKS ITSELF' : ''}`;
+  return `<div class="trow qrow${x.done || x.ex ? ' done' : ''}${em ? ' qem' : ''}" style="--c:${em ? 'var(--hud-red)' : 'var(--hud-cyan)'}">${tap ? `<button class="tick" data-qtick="${x.k}" aria-pressed="${x.done}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}: ${x.name}"><i></i></button>` : '<div class="tick" aria-hidden="true"><i></i></div>'}<div class="ttl"><small class="qs">${lab}</small><b>${x.name}</b><small class="qh">${x.how}</small></div></div>`;
 }
 function refreshQuest() {
   const Q = APP.quests(), all = Q.xp.daily * 3 + Q.xp.clear;
   setText('#gqN', `${Q.n}/3 / STREAK ${Q.streak}`);
-  setHTML('#gQuestB', `<div class="qhd${Q.all ? ' clr' : ''}"><b>${Q.all ? 'CLEARED' : `${Q.n} OF 3`}</b><span>${Q.all ? `+${all} XP TODAY. THE STREAK HOLDS` : `ALL 3: +${all} XP AND THE STREAK`}</span></div>
+  setHTML('#gQuestB', `<div class="qhd${Q.all ? ' clr' : ''}"><b>${Q.all ? (Q.exc ? 'EXCUSED' : 'CLEARED') : `${Q.n} OF 3`}</b><span>${Q.all ? (Q.exc ? `+${Q.xp.daily * Q.n} XP TODAY. THE STREAK HOLDS` : `+${all} XP TODAY. THE STREAK HOLDS`) : `ALL 3: +${all} XP AND THE STREAK`}</span></div>
     <div class="qlist">${Q.list.map(x => questRow(x)).join('')}</div>
     ${Q.em ? `<div class="gsec qemh">EMERGENCY QUEST / +${Q.em.xp} XP / TILL MIDNIGHT</div><div class="qlist">${questRow(Q.em, 1)}</div>` : ''}
     <div class="qstk"><div><label>STREAK</label><b>${Q.streak}</b></div><div><label>BEST</label><b>${Q.best}</b></div><div><label>LEVEL</label><b>${Q.lvl}</b></div></div>
@@ -9242,7 +9248,7 @@ function refreshCareer() {
 /* the gym: today's session on the panel and the whiteboard, the week on the chart, the benchmarks, the rest timer */
 const spark = v => { if (v.length < 2) return '<svg viewBox="0 0 72 24" aria-hidden="true"></svg>'; const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1; return `<svg viewBox="0 0 72 24" aria-hidden="true"><polyline fill="none" stroke="#ff4646" stroke-width="1.6" points="${v.map((y, i) => `${(i / (v.length - 1) * 70 + 1).toFixed(1)},${(22 - (y - lo) / r * 20).toFixed(1)}`).join(' ')}"/></svg>`; };
 /* the day the gym's sheet shows: today unless he picked another on the split */
-let gymDay = null, gymSwap = false;
+let gymDay = null, gymSwap = false, gymSkip = false;
 /* the chalet: the meals card shows this week's picks, the book by category, or one recipe in full */
 let chCat = 'This week', chRecipe = null;
 /* p35: Fuel and Cardio live in the gym now. refreshGym calls this; it hands focus back itself */
@@ -9445,7 +9451,7 @@ function refreshGym() {
   const n = said(T), p = T.prog ? T.prog.p : T.done ? 1 : 0;
   setText('#gymDate', T.date); setText('#gyN', n); setText('#gyS', T.s === 'REST' ? 'REST' : T.s); setHTML('#gyName', T.name.toUpperCase());
   setBar($('#bY1'), p); setText('#vY1', String(Math.round(p * 100)));
-  setHTML('#gyWk', T.week.map(d => `<i class="${d.done ? 'on' : ''}${d.today ? ' td' : ''}" style="--c:${d.c}"><b>${d.dow.slice(0, 2)}</b><span>${d.s === 'REST' ? 'R' : d.s}</span></i>`).join(''));
+  setHTML('#gyWk', T.week.map(d => `<i class="${d.done ? 'on' : d.skip ? 'sk' : ''}${d.today ? ' td' : ''}" style="--c:${d.c}"><b>${d.dow.slice(0, 2)}</b><span>${d.s === 'REST' ? 'R' : d.s}</span></i>`).join(''));
   $('#gyWk').setAttribute('aria-label', `This week: ${T.sDone} of ${T.plan} sessions done`);
   /* the session: every set a button, ticked here exactly as on the Training page */
   setText('#ssK', V.isToday ? "Today's session" : `${V.long}'s session`); setText('#ssN', said(V));
@@ -9456,13 +9462,17 @@ function refreshGym() {
     const rt = e.rope && !V.ex.slice(0, k).some(x => x.rope) ? `<div class="rpt" style="--c:${V.c}"><span>${V.hasRope ? 'WEIGHTED ROPE' : 'NO ROPE YET · SHADOW ROPE'}</span><button class="rbtn${V.hasRope ? ' ol' : ''}" data-grope="${V.hasRope ? 0 : 1}" aria-pressed="${V.hasRope}">${V.hasRope ? 'NO ROPE' : 'ROPE ARRIVED'}</button></div>` : '';
     return `${first && e.sec ? `<div class="exh${gd >= gt ? ' done' : ''}" style="--c:${e.warm ? 'var(--hud-text3)' : V.c}">${e.sec.toUpperCase()}<em>${gd}/${gt}</em></div>` : ''}${rt}<div class="exr${e.warm ? ' warm' : ''}${e.done >= e.sets ? ' done' : ''}${open ? ' open' : ''}">${e.det ? `<button class="exq" data-gex="${key}" aria-expanded="${!!open}">${name}</button>` : `<div>${name}</div>`}<span>${e.on.map((on, j) => `<button class="st${on ? ' on' : ''}" data-gset="${e.i}:${j}" data-s="${V.s}" aria-pressed="${on}" aria-label="${e.name}, set ${j + 1} of ${e.sets}">${e.sets === 1 ? '✓' : j + 1}</button>`).join('')}</span>${e.det ? `<p class="exnote">${e.det}</p>` : ''}</div>`; }).join('') + (V.cardio ? `<p class="exn" style="--c:${V.c}">${V.cardio}</p>` : '') : noneRow(V.s === 'REST' ? 'Rest day. Recover.' : V.s === 'HIIT' ? 'Conditioning: HIIT or a hill climb.' : 'Nothing listed for this day.'));
   setHTML('#ssActs', V.s === 'REST' ? '' : `<button class="rbtn${V.done ? ' ol' : ''}" data-gdone="${V.d}">${V.done ? 'DONE ✓ / UNDO' : 'MARK DONE'}</button>${V.isToday ? '' : '<button class="rbtn ol" data-gday="">BACK TO TODAY</button>'}`);
+  /* p44: skipped, and why: a reason keeps the streak (no XP). Today or earlier this week, never a rest day or one he did */
+  if (!typing('#ssSkip')) setHTML('#ssSkip', V.skip ? `<p>Skipped · ${V.skip.say}. Streak safe, no XP.</p><button class="rbtn ol" data-gskip="" data-d="${V.d}">UNDO SKIP</button>`
+    : !V.canSkip ? '' : !gymSkip ? `<button class="rbtn ol" data-gskopen="1">SKIPPED IT?</button>`
+    : `<b>WHY DID YOU SKIP ${V.isToday ? 'TODAY' : V.long.toUpperCase()}?</b><p>A reason keeps the streak. No XP for it.</p><div class="seg2">${V.why.map(o => `<button class="rbtn ol" data-gskip="${o.k}" data-d="${V.d}">${o.l.toUpperCase()}</button>`).join('')}<button class="rbtn ol" data-gskopen="0">CANCEL</button></div><input class="hin" id="ssSkipNote" maxlength="60" placeholder="A NOTE (OPTIONAL)" aria-label="A note about why" autocomplete="off">`);
   /* that day's session can be swapped for another, that day only */
   if (!typing('#ssSwap')) setHTML('#ssSwap', !gymSwap ? `<button class="rbtn ol" data-gswap="1">SWAP ${V.isToday ? "TODAY'S" : V.long.toUpperCase() + "'S"} SESSION</button>` : `<b>SWAP ${V.isToday ? 'TODAY' : V.long.toUpperCase()}</b><div class="seg2">${T.opts.map(o => `<button class="rbtn${o.k === V.s ? '' : ' ol'}" data-gpick="${o.k}" data-d="${V.d}" aria-pressed="${o.k === V.s}" aria-label="${o.k === 'REST' ? 'Rest' : o.k}: ${o.name}">${o.k === 'REST' ? 'REST' : o.k === 'HIIT' ? 'HIIT' : `${o.k} ${o.name.toUpperCase()}`}</button>`).join('')}</div><p>This day only. The weekly pattern is on the split.</p>`);
   /* the weekly pattern, the Plan page's split */
   if (!typing('#spTpl')) setHTML('#spTpl', T.tpl.map(t => `<label>${t.dow}<select class="hin" data-gtpl="${t.i}" aria-label="${t.dow} every week">${T.opts.map(o => `<option value="${o.k}"${o.k === t.k ? ' selected' : ''}>${o.k === 'REST' ? 'REST' : `${o.k} / ${o.name.toUpperCase()}`}</option>`).join('')}</select></label>`).join(''));
   /* the week: a day shows its session in the card above */
   setText('#spN', `${T.sDone}/${T.plan} DONE`); setText('#spSt', T.streak ? `${T.streak} WK STREAK` : 'NO STREAK YET');
-  setHTML('#spRows', T.week.map(d => `<button class="wk${d.today ? ' today' : ''}${d.d === V.d ? ' sel' : ''}" data-gday="${d.d}" aria-pressed="${d.d === V.d}" aria-label="${d.long}: ${d.name}${d.done ? ', done' : ''}. Show it."><b>${d.dow}</b><span>${d.day}</span><div><i class="cd" style="--c:${d.c}">${d.s === 'REST' ? 'R' : d.s}</i>${d.name}</div><em>${d.done ? '✓' : ''}</em></button>`).join(''));
+  setHTML('#spRows', T.week.map(d => `<button class="wk${d.today ? ' today' : ''}${d.d === V.d ? ' sel' : ''}" data-gday="${d.d}" aria-pressed="${d.d === V.d}" aria-label="${d.long}: ${d.name}${d.done ? ', done' : d.skip ? ', skipped: ' + d.skip : ''}. Show it."><b>${d.dow}</b><span>${d.day}</span><div><i class="cd" style="--c:${d.c}">${d.s === 'REST' ? 'R' : d.s}</i>${d.name}</div><em>${d.done ? '✓' : d.skip ? '–' : ''}</em></button>`).join(''));
   /* the benchmarks, each with its own log box */
   setHTML('#bnRows', T.bench.map(b => `<div class="bn"><div><b>${b.label}</b><small>${b.n ? `PB ${b.pb} ${b.unit} / ${b.n} LOGGED` : 'NO LOGS YET'}</small></div>${spark(b.recent)}<em>${b.last ?? '-'}<small>${b.unit}</small></em><form class="bnf" data-gbench="${b.k}"><input type="number" inputmode="numeric" min="1" step="1" placeholder="NEW ${b.unit}" aria-label="Log ${b.label.toLowerCase()} in ${b.unit.toLowerCase()}"><button class="rbtn" type="submit">LOG</button></form></div>`).join(''));
   const tag = k => tagEls.find(g => g.h.key === k), say = (g, s) => { if (!g) return; const m = g.el.querySelector('small'); setText2(m, s); m.hidden = !s; };

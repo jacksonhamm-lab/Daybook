@@ -135,10 +135,10 @@
         { "name": "Russian twist with dumbbell · 20 total", "sets": 3 }
       ]},
       { "label": "Rope · 10 min", "accent": "legs", "exercises": [
-        { "name": "Rope intervals · 2 sets of 5 rounds", "detail": "Each round: 40 sec fast, 20 sec easy. Fast but smooth, not all out: Max Day is tomorrow. 10 minutes.", "sets": 2, "alt": { "name": "Shadow rope intervals · 2 sets of 5 rounds", "detail": "Each round: 40 sec fast, 20 sec easy. Fast but smooth, not all out: Max Day is tomorrow. 10 minutes. No rope yet: same timing, no rope. Jump and turn your wrists as if you held one, or swap in jumping jacks or high knees." } }
+        { "name": "Rope intervals · 2 sets of 5 rounds", "detail": "Each round: 40 sec fast, 20 sec easy. Fast but smooth, not all out. 10 minutes.", "sets": 2, "alt": { "name": "Shadow rope intervals · 2 sets of 5 rounds", "detail": "Each round: 40 sec fast, 20 sec easy. Fast but smooth, not all out. 10 minutes. No rope yet: same timing, no rope. Jump and turn your wrists as if you held one, or swap in jumping jacks or high knees." } }
       ]}
     ],
-    "cardio": "Max Day tomorrow. The rope block is enough; skip extra cardio so you test fresh."
+    "cardio": "The rope block is your cardio today. Want more? Another 10 min later is fine."
   },
 
   "d5": {
