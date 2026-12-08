@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p44';
+export const BUILD = 'p45';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -1544,6 +1544,8 @@ function drawSigns() {
   const plates = [
     ['p0', 'SASTRERÍA ORO', '#f4c860', 'FINE MENSWEAR  仕立屋'], ['p1', 'TACOS EL TRONZO', '#ff9a3c', 'ABIERTO 24H'], ['p2', 'NOVA NOODLE', '#f7e84a', 'ラーメン・餃子'], ['p3', 'HOTEL PARAÍSO', '#ff2e88', 'ホテル・VACANTE'], ['p4', 'CAFÉ LUNA', '#2fe3ee', '喫茶'], ['p5', 'ROBO-WASH', '#8cff5a', 'LAVANDERÍA'], ['p6', 'FARMACIA 24H', '#2fe3ee', '薬局'], ['p7', 'GOLD DOT PAWN', '#f7e84a', 'CASH 現金'], ['p8', 'PINKLINE KARAOKE', '#ff2e88', 'カラオケ'], ['p9', 'BLUE HERON BAR', '#2fe3ee', '酒場'], ['p10', 'CANTINA CÓNDOR', '#ff3b3b', 'CERVEZA FRÍA'], ['p11', 'IRON DOG GYM', '#ff9f0a', 'OPEN 24H'],
   ];
+  /* p45: the nightclubs' signs on the avenue */
+  [['k0', 'NOCTELO', '#ff2e88', 'NIGHTCLUB  ナイトクラブ'], ['k1', 'BASEMENT 9', '#2fe3ee', 'DJ · TILL LATE'], ['k2', 'VOLTA', '#9a6bff', 'CLUB  朝まで']].forEach(([n, a, c, b]) => plates.push([n, a, c, b]));
   plates.forEach(([n, a, c, b]) => cell(n, 420, 112, (x, w, h) => { plate(x, w, h, '#0b0916', c, 4); neon(x, a, w / 2, h * .4, `800 ${a.length > 13 ? 38 : 48}px ${FONT_EN}`, c); x.font = `700 20px ${FONT_JP}`; x.fillStyle = c; x.textAlign = 'center'; x.fillText(b, w / 2, h * .78); }));
   /* big roof letters on dark */
   [['r0', 'CHISPAZ', '#f7e84a'], ['r1', 'ORIN', '#cfe6ff'], ['r2', 'NOCTELO', '#ff2e88'], ['r3', 'KAIJU', '#2fe3ee']].forEach(([n, t, c]) => cell(n, 380, 100, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#07060c'; x.fillRect(0, 0, w, h); neon(x, t, w / 2, h / 2, `900 62px ${FONT_DISP}`, c, '#fff8e8', 6, 14); }));
@@ -3618,7 +3620,7 @@ function buildCityWorld() {
   deck(M, RAIL_CLOSED.concat([RAIL_CLOSED[0]]), 6.5, { c: 0x4a4656, every: 7, neon: PAL.cyan });
   bridge(M, R); harbour(M, R);
   shopFront(M, R);
-  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M); citySpeakers(M);
+  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M); nightClubs(M);
   /* downtown lots */
   const lots = (x0, x1, z0, z1, gen) => { let x = x0; while (x < x1 - 10) { const w = Math.min(x1 - x, R.range(26, 46)); let z = z0; const ww = (x1 - x - w < 16) ? x1 - x : w; while (z < z1 - 10) { const d0 = R.range(26, 48); const d = (z1 - z - d0 < 16) ? z1 - z : d0; gen(x + ww / 2, z + d / 2, ww - R.range(1, 4), d - R.range(1, 4)); z += d; } x += ww; } };
   const downtownH = (x, z) => { const r = Math.hypot(x, z + 170); return 54 + 240 * Math.exp(-r * r / (190 * 190)) * R.range(.5, 1.12); };
@@ -4240,27 +4242,23 @@ function pontoon(M, x, z, ry, R) {
   });
   const cs = Math.cos(ry), sn = Math.sin(ry); for (const [lx, lz] of [[-28, 28], [-28, 0], [0, 28], [14, 28]]) { const wx = x + lx * cs + lz * sn, wz = z - lx * sn + lz * cs; glow(wx, 14.6, wz, 0xffc880, 6.5); pool(wx, wz, 22, 0xffc880, .7); }
 }
-/* p42: a speaker cabinet, its front to local +z: a black box, the grille's frame, a woofer and a tweeter, a red power light.
-   s 1 is a bookshelf speaker (0.62 by 1.05 m); the city's are 1.5 on a road case */
-function speakerBox(M, x, y, z, ry, s = 1) {
-  M.at(x, y, z, ry, () => {
-    const w = .62 * s, h = 1.05 * s, d = .5 * s;
-    setPlain(M, 0x141318); M.box(0, 0, 0, w, h, d, {});
-    setPlain(M, 0x232129); M.box(0, h * .04, d / 2, w * .9, h * .92, .012 * s, {});
-    const cone = (cy, r) => M.at(0, cy, d / 2 + .012 * s, 0, () => { setPlain(M, 0x0a0a0d); M.cyl(0, 0, 0, r, r * .5, .045 * s, 14, { topc: 0x3c3a44 }); setPlain(M, 0x4a4852); M.cyl(0, .045 * s, 0, r * .16, r * .1, .02 * s, 8, {}); }, Math.PI / 2);
-    cone(h * .33, w * .36); cone(h * .76, w * .14);
-    M.set({ kind: K.PLAIN, c: hex(0xff3b3b), em: 255, layer: 0, a: 0 }); M.box(w * .34, h * .05, d / 2 + .014 * s, .028 * s, .028 * s, .01 * s, {}); M.set({ em: 0 });
-  });
-}
-/* the city's speakers, where people gather (the quay, the night market, under the expressway, the rooftop deck, the old market, the
-   village): [x, ground, z, facing]. The music is loudest by one (City.music's level) */
-const SPK = [[-51, 0, 290, 0], [43, 0, 290, 0], [-23.4, 0, 238.2, -Math.PI / 2], [20.4, 0, 238.2, Math.PI / 2], [-20, 0, -20, Math.PI / 2],
-  [-63, 48.1, 0, Math.PI / 2], [-63, 48.1, 9, Math.PI / 2], [212, 0, 64, Math.PI / 2], [308, 3.1, -690, 0]];
-function citySpeakers(M) {
-  for (const [x, y, z, ry] of SPK) M.at(x, y, z, ry, () => {
-    setPlain(M, 0x1c1b22); M.box(0, 0, 0, 1.05, .55, .8, {}); setPlain(M, 0x5a5e6a); for (const e of [-1, 1]) M.box(e * .5, .12, .41, .04, .3, .02, {});
-    speakerBox(M, 0, .55, 0, 0, 1.5);
-  });
+/* p45: the music comes from three nightclubs on the avenue, and nowhere else: [door x, z, the side's wall (-1 west, 1 east),
+   sign, colour]. A dark doorway in a lit frame, a canopy with the sign, a rope line, the floor lit in front */
+const CLUBS = [[-17.45, 150, -1, 'k0', 0xff2e88], [17.45, 8, 1, 'k1', 0x2fe3ee], [-17.45, -96, -1, 'k2', 0x9a6bff]];
+function nightClubs(M) {
+  for (const [x, z, side, sign, c] of CLUBS) {
+    const out = -side;   // toward the street
+    M.at(x, 0, z, out > 0 ? Math.PI / 2 : -Math.PI / 2, () => {
+      setPlain(M, 0x040308); M.box(0, 0, .03, 3.2, 3.3, .14, {});
+      M.set({ kind: K.PLAIN, c: hex(c), em: 26, layer: 0 }); M.box(0, .1, .07, 2.7, 1.2, .02, {}); M.set({ em: 0 });   // a little light spills under the dark doorway
+      for (const e of [-1, 1]) neonStrip(M, e * 1.78, 0, .16, .16, 3.5, .16, c, 0); neonStrip(M, 0, 3.42, .16, 3.72, .16, .16, c, 0);
+      setPlain(M, 0x0e0d14); M.box(0, 3.78, 1.25, 5.6, .2, 2.5, {});
+      setPlain(M, 0x0b0912); M.box(0, 5.02, .5, 7, 2.1, .24, {}); M.plate(0, 6.07, .64, 6.6, 1.77, 0, CELL[sign], { seed: 0, em: 255 });   // above the shops' sign band, out in front of it
+      M.set({ kind: K.BRASS, em: 0 }); for (const px of [2.4, 4.4, 6.4]) M.cyl(px, 0, 1.5, .05, .05, 1, 8, { c: PAL.brass });
+      setPlain(M, 0x8a0f22); M.tube([[2.4, .92, 1.5], [3.4, .74, 1.5], [4.4, .92, 1.5]], .04, 8, 3, { c: 0x8a0f22 }); M.tube([[4.4, .92, 1.5], [5.4, .74, 1.5], [6.4, .92, 1.5]], .04, 8, 3, { c: 0x8a0f22 });
+    });
+    glow(x + out * 1.6, 2, z, c, 7); glow(x + out * .9, 6, z, c, 5); pool(x + out * 3.5, z, 8, c, .85);
+  }
 }
 /* p33: stalls along the sidewalk where the avenue meets the waterfront, food carts on the quay, strings of bulbs between */
 function nightStalls(M, R) {
@@ -5618,8 +5616,6 @@ function buildApartment(spot = figSpot()) {
     setPlain(M, 0x15151e); M.box(-3.5, .05, D - .03, 1.1, 2.5, .06, {}); setPlain(M, CEIL); M.box(-3.5, .06, D - .06, .96, 2.42, .03, {}); chrome(M, 0x6f7787); M.box(-3.1, .9, D - .08, .012, .7, .012, { c: 0x6f7787 }); piece();
     /* the media wall's dark back */
     setPlain(M, 0x0e0e16); M.box(-3.1, .55, -D + .015, 2.4, 1.8, .012, { id: M.nid() });
-    /* p42: the music's speakers, either side of the console */
-    for (const x of [-4.62, -1.58]) speakerBox(M, x, .05, -D + .3, 0, .95);
     /* WEEK: a lit grid hung from the ceiling in front of the glass, over the foot of the bed */
     { const x = W - .5, y = 2.45, z = 1.7; setPlain(M, 0x080c14); M.box(x + .045, y - .55, z, .06, 1.1, 1.36, { id: 214 }); plate(M, x, y, z, 1.3, 1.04, -Math.PI / 2, 'cal', 0, { kind: K.SIGN, em: 130, c: [1, 1, 1], seed: 0, id: 214 }); line(M, x - .004, y + .53, z, .012, .012, 1.34, ICE, 200); chrome(M, 0x6f7787); for (const dz of [-.5, .5]) M.box(x + .03, y + .55, z + dz, .012, H - y - .55, .012, { c: 0x6f7787 }); piece(); }
 
@@ -5914,8 +5910,6 @@ function buildGym() {
     /* plates leant on the wall by the rack, the chalk bowl on its stand */
     for (let i = 0; i < 4; i++) { const c = [0x15151a, 0xb4302a, 0x264fa8, 0x15151a][i]; pl(c); Z.at(2.4, .02 + .225 - i * .02, -D + .28 + i * .07, 0, () => Z.cyl(0, 0, 0, .225 - i * .02, .225 - i * .02, .05, 20, { c, bot: true }), Math.PI / 2 - .12); } piece();
     { pl(0x15161b); Z.cyl(2.6, .02, -.6, .05, .05, .85, 8, {}); pl(0xdcd8d0); Z.lathe(2.6, .87, -.6, [[.0, 0], [.16, .02], [.2, .12], [.19, .13], [0, .1]], 14, { c: 0xdcd8d0 }); piece(); }
-    /* p42: the music's speaker, high on the back wall on a bracket */
-    { steel(Z, 0x26272e); Z.box(3.3, H - 1.32, -D + .12, .08, .08, .3, {}); speakerBox(Z, 3.3, H - 1.3, -D + .34, 0, .8); piece(); }
     /* posters and the rules */
     plate(Z, -W + .02, 2.4, -.6, .8, 1.16, Math.PI / 2, 'pA'); plate(Z, 2.9, 2.0, D - .02, .66, .9, Math.PI, 'pB'); plate(Z, -3.2, 2.4, -D + .02, 1.1, .55, 0, 'pC', 0, { kind: K.SIGN, em: 90, seed: 0 }); piece(); piece();
     /* a pull-up bar across the left beam, battle rope coiled under it */
@@ -7547,7 +7541,6 @@ const ROOM_REST = () => room.def.rest(CAM.aspect);
 /* Everything that differs between rooms. A room looks toward +X with its window on that wall: the gobo, the head shift and the window rectangle all rely on it. */
 const ROOM_DEF = {
   shop: {
-    music: { g: .8, lp: 6500, mono: 1, room: .35, honk: 4 },   // p42: the radio on the shelf
     box: SHOP, name: 'SHOP', build: buildRoom, panel: '#roomBox', sheet: ['Work', 'PAGE.01/04'], shadow: [134, 22], doorAt: [SHOP.x + SHOP.w / 2, SHOP.z + 1.6],
     amb: [[.3, .25, .34], [.2, .11, .2], [.05, .05, .09], [.3, .72, .85]],
     mirror: [SHOP.x + 3.55, 1.1, SHOP.z + SHOP.d / 2 - .26],
@@ -7564,7 +7557,6 @@ const ROOM_DEF = {
     },
   },
   apartment: {
-    music: { g: 1, lp: 16000, mono: 0, room: .22, honk: 0, at: [[-4.62, .55, -3.7], [-1.58, .55, -3.7]] },   // p43: the pair by the console
     box: APT, name: 'APARTMENT', build: buildApartment, panel: '#aptBox', sheet: ['Plan', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshApt,
     /* inside a solid block: the flight sees it through a window-shaped hole in the city's depth */
     hole: true,
@@ -7620,7 +7612,6 @@ const ROOM_DEF = {
     },
   },
   gym: {
-    music: { g: 1, lp: 12000, mono: 1, room: .45, honk: 1.5, at: [[3.3, 4.1, -4.4]] },   // up on the back wall, a bare room
     box: GR, name: 'GYM', build: buildGym, panel: '#gymBox', sheet: ['Train', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshGym,
     /* inside the warehouse: the flight sees it through a door-shaped hole in the city's depth */
     hole: true,
@@ -7639,7 +7630,6 @@ const ROOM_DEF = {
     },
   },
   chalet: {
-    music: { g: .8, lp: 6500, mono: 1, room: .3, honk: 4 },   // the radio on the counter
     box: CR, name: 'CHALET', build: buildChalet, panel: '#chBox', sheet: ['Ski', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshChalet,
     /* inside the chalet: the flight sees it through its glass end, a hole in the city's depth */
     hole: true,
@@ -7660,7 +7650,6 @@ const ROOM_DEF = {
     },
   },
   castle: {
-    music: { g: .35, lp: 700, mono: 1, street: .35, room: .1, honk: 0, at: [[30, 1, 0]] },   // school: the city through the window
     box: CS, name: 'CASTLE', build: buildCastle, panel: '#scBox', sheet: ['School', 'PAGE.01/04'], shadow: [134, 10], refresh: refreshCastle,
     /* the study hall in the castle's east end: the flight sees it through its big window, a hole in the city's depth */
     hole: true,
@@ -9229,7 +9218,7 @@ function refreshGlobal(k) {
         <p>Keep reminding until it is done:</p><div class="seg2" style="margin-top:6px">${[[0, 'OFF'], [120, 'EVERY 2H'], [240, 'EVERY 4H']].map(([m, l]) => `<button class="rbtn${on(X.nag, m)}" data-sact="set-nag" data-v="${m}" aria-pressed="${X.nag === m}">${l}</button>`).join('')}</div></details>
       <details class="sgp" data-sg="sound"${sysOpen.has('sound') ? ' open' : ''}><summary>SOUND</summary><div class="seg2">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.sound ? '1' : '0', v)}" data-sact="set-sound" data-v="${v}" aria-pressed="${(X.sound ? '1' : '0') === v}">${l}</button>`).join('')}</div><p>This device only. An iPhone's silent switch mutes it.</p>
         <p style="margin-top:12px">Ambience: quiet background for each place, shaped by the weather where you are.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.amb, v)}" data-sact="set-amb" data-v="${v}" aria-pressed="${X.amb === v}">${l}</button>`).join('')}</div><p>${!X.sound ? 'Plays once Sound is on.' : X.amb !== 'off' && X.perf === 'saver' ? 'Paused while Performance is on Saver.' : 'Dips under every sound and stops when you leave the app.'}</p>
-        <p style="margin-top:12px">Music: your songs on the city's speakers. Muffled far off, clear up close.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.music, v)}" data-sact="set-music" data-v="${v}" aria-pressed="${X.music === v}">${l}</button>`).join('')}${X.music !== 'off' && X.musN > 1 ? '<button class="rbtn ol" data-sact="music-skip">SKIP</button>' : ''}</div><p id="gMusNow">${X.musSay}</p>
+        <p style="margin-top:12px">Music: your songs, coming out of the nightclubs on the avenue. Only near their doors.</p><div class="seg2" style="margin-top:6px">${[['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM']].map(([v, l]) => `<button class="rbtn${on(X.music, v)}" data-sact="set-music" data-v="${v}" aria-pressed="${X.music === v}">${l}</button>`).join('')}${X.music !== 'off' && X.musN > 1 ? '<button class="rbtn ol" data-sact="music-skip">SKIP</button>' : ''}</div><p id="gMusNow">${X.musSay}</p>
         <p style="margin-top:12px">Mira's voice: she speaks Japanese, the English is on screen.</p><div class="seg2" style="margin-top:6px">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.mvoice ? '1' : '0', v)}" data-sact="set-mvoice" data-v="${v}" aria-pressed="${(X.mvoice ? '1' : '0') === v}">${l}</button>`).join('')}</div>
         <p style="margin-top:12px">Mira's calls: she rings wherever you are in the app. Reminders, clocking out, hours for Len, the check-in, school, the gym and Sunday's plan.</p><div class="seg2" style="margin-top:6px">${[['0', 'OFF'], ['1', 'ON']].map(([v, l]) => `<button class="rbtn${on(X.mcalls ? '1' : '0', v)}" data-sact="set-mcalls" data-v="${v}" aria-pressed="${(X.mcalls ? '1' : '0') === v}">${l}</button>`).join('')}</div>
         ${X.own ? `<p style="margin-top:12px">Ring: ${X.own.has ? `your sound, ${X.own.name} (${X.own.secs} s)${X.own.kept ? '' : ', until you reload'}.` : 'the built-in ring. You can use a sound of your own: it stays on this device and is never uploaded.'} It rings when a decision is waiting.</p><div class="seg2" style="margin-top:6px"><input class="vh" id="gRingF" type="file" accept="audio/*,video/*,.mov,.m4a,.mp3,.wav"><label class="rbtn ol" for="gRingF">${X.own.has ? 'CHANGE' : 'USE MY OWN'}</label><button class="rbtn ol" data-sact="ring-test">PLAY</button><button class="rbtn ol" data-sact="ring-stop">STOP</button>${X.own.has ? '<button class="rbtn ol" data-sact="ring-clear">REMOVE</button>' : ''}</div>` : ''}</details>
@@ -9676,26 +9665,23 @@ function rig() {
     stats() { return { id: room.id, day: room.day, spot: room.spot, pose: FIG ? FIG.i : null, poses: FIG ? FIG.nS : 0, closeN: FIG ? FIG.keys.length - FIG.nS : 0, lv: room.lv || 0, close: S.close, closeK: S.closeK, spin: Math.round(S.spin * 1e3) / 1e3, spinGoal: Math.round(S.spinGoal * 1e3) / 1e3, herQ: FIG ? FIG.root.quaternion.toArray().map(x => Math.round(x * 1e3) / 1e3) : null, pieces: room.pieces, roomTris: room.tris, clutterTris: room.clutterTris, glow: GLOW.length, worldTris: city.world.geometry.attributes.position.count / 3, farTris: city.far.geometry.attributes.position.count / 3 }; },
   };
 }
-/* p42: where the camera is, as the music hears it. p43: not just how loud. In the city, the nearest speaker: full within
-   20 m, a faint 12% past 220 m, and the further off the more muffled (only the thud carries), the more street echo, the
-   less clearly left or right; a speaker behind him is a little duller. In a room, the room's own speaker (ROOM_DEF music),
-   from where it stands. A blend on the way in or out. Told to the app ten times a second */
-const MUS_R = new THREE.Vector3(), MUS_F = new THREE.Vector3(), MUS_D = new THREE.Vector3();
+/* p42: where the camera is, as the music hears it. p45 (his ask: "like it's coming from nightclubs along the street and
+   that's it"): only within 45 m of a club's door, silent past that, in the city view and in every room. Always muffled,
+   it's inside: 2.8 kHz at the door, the thump only at 40 m. Panned to the door, a little street echo, duller behind him */
+const MUS_R = new THREE.Vector3(), MUS_F = new THREE.Vector3(), MUS_D = new THREE.Vector3(), CLUB_R = 45;
 function musEar(pts) {
   const p = CAM.position; CAM.updateMatrixWorld(); MUS_R.setFromMatrixColumn(CAM.matrixWorld, 0).normalize(); CAM.getWorldDirection(MUS_F);
   let pan = 0, front = 0; for (const q of pts) { MUS_D.set(q[0] - p.x, q[1] - p.y, q[2] - p.z); if (MUS_D.lengthSq() < 1e-6) continue; MUS_D.normalize(); pan += MUS_R.dot(MUS_D); front += MUS_F.dot(MUS_D); }
   return [pan / pts.length, front / pts.length];
 }
+const MUS_OFF = { g: 0, lp: 300, pan: 0, mono: 1, street: 0, room: 0, honk: 0 };
 function musicCity() {
-  const p = CAM.position; let d = Infinity, k = SPK[0]; for (const q of SPK) { const e = Math.hypot(p.x - q[0], p.y - q[1] - 2, p.z - q[2]); if (e < d) { d = e; k = q; } }
-  const near = Math.max(0, Math.min(1, (220 - d) / 200)), [pan, front] = musEar([[k[0], k[1] + 1.4, k[2]]]);
-  return { g: .12 + .88 * near, lp: 380 * Math.pow(40, Math.pow(near, 1.4)) * (1 - .3 * Math.max(0, -front)), pan: pan * (.35 + .55 * near), mono: 1, street: .2 + .55 * (1 - near), room: 0, honk: 2.5 * near };
+  const p = CAM.position; let d = Infinity, k = CLUBS[0]; for (const q of CLUBS) { const e = Math.hypot(p.x - q[0], p.y - 1.6, p.z - q[1]); if (e < d) { d = e; k = q; } }
+  if (d >= CLUB_R) return MUS_OFF;
+  const near = Math.max(0, Math.min(1, (CLUB_R - d) / (CLUB_R - 4))), [pan, front] = musEar([[k[0], 1.6, k[1]]]);
+  return { g: .7 * Math.pow(near, 1.6), lp: 300 * Math.pow(2800 / 300, near) * (1 - .3 * Math.max(0, -front)), pan: pan * (.3 + .5 * near), mono: 1, street: .25 + .4 * (1 - near), room: 0, honk: 0 };
 }
-function musicRoom() {
-  const m = room && room.def && room.def.music; if (!m || typeof m !== 'object') return { g: 1, lp: 16000, pan: 0, mono: 0, street: 0, room: .2, honk: 0 };
-  const b = room.box, pan = m.at ? musEar(m.at.map(a => [b.x + a[0], b.y + a[1], b.z + a[2]]))[0] * .8 : 0;
-  return { g: m.g, lp: m.lp, pan, mono: m.mono, street: m.street || 0, room: m.room, honk: m.honk };
-}
+function musicRoom() { return MUS_OFF; }
 function musicAt() {
   if (S.mode === 'room') return musicRoom();
   const c = musicCity(); if (S.mode !== 'fly' || !room || !room.def) return c;
