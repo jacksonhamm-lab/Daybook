@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { perf, onPerf } from './perf.js';
 
-export const BUILD = 'p45';
+export const BUILD = 'p46';
 if (window.DAYBOOK_BUILD !== BUILD) throw new Error('city.js ' + BUILD + ' does not match index.html ' + window.DAYBOOK_BUILD);
 const APP = window.CityApp;
 
@@ -3620,7 +3620,7 @@ function buildCityWorld() {
   deck(M, RAIL_CLOSED.concat([RAIL_CLOSED[0]]), 6.5, { c: 0x4a4656, every: 7, neon: PAL.cyan });
   bridge(M, R); harbour(M, R);
   shopFront(M, R);
-  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M); nightClubs(M);
+  megatower(M); towerMark(M); megablock(M); castle(M); mountain(M); market(M, R); gymDistrict(M, R); streetLife(M, R); shopKerb(M, rng(3131)); nearTower(M); quayDress(M, rng(7171)); nearBoats(M, rng(8181)); nightStalls(M, rng(7373)); oldMarket(M); harbourLife(M); castleGrounds(M); hideoutRoof(M); villageLife(M);
   /* downtown lots */
   const lots = (x0, x1, z0, z1, gen) => { let x = x0; while (x < x1 - 10) { const w = Math.min(x1 - x, R.range(26, 46)); let z = z0; const ww = (x1 - x - w < 16) ? x1 - x : w; while (z < z1 - 10) { const d0 = R.range(26, 48); const d = (z1 - z - d0 < 16) ? z1 - z : d0; gen(x + ww / 2, z + d / 2, ww - R.range(1, 4), d - R.range(1, 4)); z += d; } x += ww; } };
   const downtownH = (x, z) => { const r = Math.hypot(x, z + 170); return 54 + 240 * Math.exp(-r * r / (190 * 190)) * R.range(.5, 1.12); };
@@ -3655,6 +3655,7 @@ function buildCityWorld() {
   lots(-118, -17.5, -19, 139, dt); lots(17.5, 118, -19, 139, dt); lots(-118, -17.5, -159, -41, dt); lots(17.5, 118, -159, -41, dt);
   lots(-252, -138, -299, -41, dt); lots(-118, 118, -420, -321, dt); lots(138, 252, -299, -212, dt);
   oppositeShop(M, rng(6161));
+  nightClubs(M);   // p46: after the avenue's walls, so each club sits on one
   /* megablock neighbourhood */
   const blk = (x, z, w, d) => { if (Math.hypot(x + 280, z - 40) < 112) return; const h = R.range(18, 70); tower(M, x, z, w, d, h, R.chance(.5) ? 'concrete' : 'kitsch', R); if (R.chance(.7)) { front(M, x, z + d / 2 + .1, Math.min(w - 2, 16), 0, R); for (let i = 0; i < 2; i++) blade(M, x + R.range(-w / 2, w / 2), R.range(8, h * .7), z + d / 2 + .5, 0, R.range(5, 9), R.int(0, 40), R); } };
   lots(-410, -272, -160, 180, blk); lots(-252, -138, -19, 139, blk); lots(-400, -272, -299, -180, blk); lots(-252, -138, 161, 230, blk);
@@ -4244,8 +4245,15 @@ function pontoon(M, x, z, ry, R) {
 }
 /* p45: the music comes from three nightclubs on the avenue, and nowhere else: [door x, z, the side's wall (-1 west, 1 east),
    sign, colour]. A dark doorway in a lit frame, a canopy with the sign, a rope line, the floor lit in front */
-const CLUBS = [[-17.45, 150, -1, 'k0', 0xff2e88], [17.45, 8, 1, 'k1', 0x2fe3ee], [-17.45, -96, -1, 'k2', 0x9a6bff]];
+/* p46: each one next to a tour stop where the camera holds at street level (his ask): NOCTELO at the head of the avenue
+   (THE AVENUE), BASEMENT 9 under THE WALKWAYS, VOLTA by UNDER THE EXPRESSWAY. x null: snapped onto the avenue's wall there */
+const CLUBS = [[-21.65, 218, -1, 'k0', 0xff2e88], [null, 126, -1, 'k1', 0x2fe3ee], [null, -12, -1, 'k2', 0x9a6bff]];
 function nightClubs(M) {
+  for (const k of CLUBS) if (k[0] == null) {
+    const fs = AVE_FACES.filter(f => f.s === -k[2]); let f = fs.find(f => Math.abs(k[1] - f.z) <= f.d / 2 - 3.5);
+    if (!f && fs.length) { f = fs.reduce((a, g) => Math.abs(g.z - k[1]) < Math.abs(a.z - k[1]) ? g : a); k[1] = clamp(k[1], f.z - f.d / 2 + 3.5, f.z + f.d / 2 - 3.5); }
+    k[0] = f ? f.e : k[2] * 17.45;
+  }
   for (const [x, z, side, sign, c] of CLUBS) {
     const out = -side;   // toward the street
     M.at(x, 0, z, out > 0 ? Math.PI / 2 : -Math.PI / 2, () => {
@@ -9617,6 +9625,7 @@ function rig() {
     cam(p, l, n) { S.mode = 'cam'; S.camP = p; S.camL = l; S.camN = n; applyFov(); return frame(); },
     tour(t) { if (!TOUR) tourStart(); if (TOUR && t !== undefined) { TOUR.play = false; TOUR.t = TOUR.goal = t; TOUR.inT = 0; } return frame(); },
     hit(x, z) { const rc = new THREE.Raycaster(new THREE.Vector3(x, 900, z), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(SC.city.children.filter(o => o.isMesh && o.visible), false).find(q => q.point.y < 890); return h ? Math.round(h.point.y * 10) / 10 : null; },
+    clubs: () => CLUBS.map(k => [Math.round(k[0] * 100) / 100, Math.round(k[1] * 100) / 100, k[3]]),
     mkt: () => ({ br: MKT.br, blocks: MKT.map(b => [b.x, b.z, b.w, b.d, b.h].map(v => Math.round(v * 10) / 10)), lane: MKT.lane }),
     tourInfo: () => TOUR ? { t: TOUR.t, goal: TOUR.goal, n: TOUR.n, play: TOUR.play, hold: TOUR.hold, p: CAM.position.toArray().map(v => Math.round(v * 10) / 10) } : null,
     tourEnd() { tourEnd(); return frame(); },
@@ -9666,9 +9675,9 @@ function rig() {
   };
 }
 /* p42: where the camera is, as the music hears it. p45 (his ask: "like it's coming from nightclubs along the street and
-   that's it"): only within 45 m of a club's door, silent past that, in the city view and in every room. Always muffled,
+   that's it"): only within 55 m (p46) of a club's door, silent past that, in the city view and in every room. Always muffled,
    it's inside: 2.8 kHz at the door, the thump only at 40 m. Panned to the door, a little street echo, duller behind him */
-const MUS_R = new THREE.Vector3(), MUS_F = new THREE.Vector3(), MUS_D = new THREE.Vector3(), CLUB_R = 45;
+const MUS_R = new THREE.Vector3(), MUS_F = new THREE.Vector3(), MUS_D = new THREE.Vector3(), CLUB_R = 55;   // p46: 55 m, so the tour's stops hear their club
 function musEar(pts) {
   const p = CAM.position; CAM.updateMatrixWorld(); MUS_R.setFromMatrixColumn(CAM.matrixWorld, 0).normalize(); CAM.getWorldDirection(MUS_F);
   let pan = 0, front = 0; for (const q of pts) { MUS_D.set(q[0] - p.x, q[1] - p.y, q[2] - p.z); if (MUS_D.lengthSq() < 1e-6) continue; MUS_D.normalize(); pan += MUS_R.dot(MUS_D); front += MUS_F.dot(MUS_D); }
@@ -9679,7 +9688,7 @@ function musicCity() {
   const p = CAM.position; let d = Infinity, k = CLUBS[0]; for (const q of CLUBS) { const e = Math.hypot(p.x - q[0], p.y - 1.6, p.z - q[1]); if (e < d) { d = e; k = q; } }
   if (d >= CLUB_R) return MUS_OFF;
   const near = Math.max(0, Math.min(1, (CLUB_R - d) / (CLUB_R - 4))), [pan, front] = musEar([[k[0], 1.6, k[1]]]);
-  return { g: .7 * Math.pow(near, 1.6), lp: 300 * Math.pow(2800 / 300, near) * (1 - .3 * Math.max(0, -front)), pan: pan * (.3 + .5 * near), mono: 1, street: .25 + .4 * (1 - near), room: 0, honk: 0 };
+  return { g: .75 * Math.pow(near, 1.1), lp: 300 * Math.pow(2800 / 300, near) * (1 - .3 * Math.max(0, -front)), pan: pan * (.3 + .5 * near), mono: 1, street: .25 + .4 * (1 - near), room: 0, honk: 0 };
 }
 function musicRoom() { return MUS_OFF; }
 function musicAt() {
